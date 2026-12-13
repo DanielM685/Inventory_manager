@@ -1,0 +1,15 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# Base de datos local y backups (ver seccion 8.2 de PROYECT_SPEC.md)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+backups/*
+!backups/.gitkeep
+!data/.gitkeep

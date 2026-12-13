@@ -1,0 +1,51 @@
+appId: com.consultorio.inventario
+productName: Inventario Consultorio
+directories:
+  buildResources: build
+files:
+  - '!**/.vscode/*'
+  - '!src/**'
+  - '!electron/**'
+  - '!backend/**'
+  - '!PROYECT_SPEC.md'
+  - '!MANUAL_USUARIO.md'
+  - '!VENTAS_SPEC.md'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{data,backups}'
+asarUnpack:
+  - resources/**
+  - node_modules/better-sqlite3/**
+win:
+  executableName: Inventario Consultorio
+  target: nsis
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+  # No borrar los datos del usuario (userData/database, userData/backups) al
+  # desinstalar. Es el default de electron-builder, pero lo dejamos explicito
+  # (ver Fase 8 y seccion 8.2/13 de PROYECT_SPEC.md).
+  deleteAppDataOnUninstall: false
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    - NSCameraUsageDescription: Application requests access to the device's camera.
+    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}.${ext}
+linux:
+  target:
+    - AppImage
+    - snap
+    - deb
+  maintainer: electronjs.org
+  category: Utility
+appImage:
+  artifactName: ${name}-${version}.${ext}
+npmRebuild: false
