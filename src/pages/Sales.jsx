@@ -45,14 +45,23 @@ function Sales() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold text-slate-800">Ventas</h1>
+    <div className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
+      <header className="border-b border-slate-200 pb-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Ventas</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Registra nuevas ventas, revisa el historial y analiza tus reportes.
+        </p>
+      </header>
 
-      {error && <Alert type="error">{error}</Alert>}
-      {successMessage && <Alert type="success">{successMessage}</Alert>}
+      {(error || successMessage) && (
+        <div className="flex flex-col gap-3">
+          {error && <Alert type="error">{error}</Alert>}
+          {successMessage && <Alert type="success">{successMessage}</Alert>}
+        </div>
+      )}
 
       {products.length === 0 ? (
-        <p className="text-sm text-slate-500">
+        <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
           No hay productos registrados todavía. Crea uno en la pestaña "Productos" antes de
           registrar ventas.
         </p>
@@ -60,24 +69,32 @@ function Sales() {
         <SaleForm products={products} submitting={submitting} onSubmit={handleCreateSale} />
       )}
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="mb-2 text-lg font-semibold text-slate-800">Historial de ventas</h2>
-        {loading ? (
-          <p className="text-sm text-slate-500">Cargando ventas...</p>
-        ) : (
-          <SalesHistoryTable
-            sales={sales}
-            disabled={submitting}
-            itemsBySale={itemsBySale}
-            loadingItemsFor={loadingItemsFor}
-            onToggleDetail={loadSaleItems}
-            onCancel={handleCancel}
-          />
-        )}
-      </div>
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h2 className="text-lg font-semibold text-slate-900">Historial de ventas</h2>
+        </div>
+        <div className="p-4">
+          {loading ? (
+            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+              Cargando ventas...
+            </p>
+          ) : (
+            <SalesHistoryTable
+              sales={sales}
+              disabled={submitting}
+              itemsBySale={itemsBySale}
+              loadingItemsFor={loadingItemsFor}
+              onToggleDetail={loadSaleItems}
+              onCancel={handleCancel}
+            />
+          )}
+        </div>
+      </section>
 
-      <div>
-        <h2 className="mb-2 text-lg font-semibold text-slate-800">Reportes</h2>
+      <section>
+        <div className="mb-3 border-b border-slate-200 pb-2">
+          <h2 className="text-lg font-semibold text-slate-900">Reportes</h2>
+        </div>
         <SalesReports
           from={reports.from}
           to={reports.to}
@@ -89,7 +106,7 @@ function Sales() {
           topProducts={reports.topProducts}
           loading={reports.loading}
         />
-      </div>
+      </section>
     </div>
   )
 }
