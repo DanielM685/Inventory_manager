@@ -22,46 +22,86 @@ function Movements() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold text-slate-800">Movimientos</h1>
-
-      {error && <Alert type="error">{error}</Alert>}
-      {successMessage && <Alert type="success">{successMessage}</Alert>}
-
-      {products.length === 0 ? (
-        <p className="text-sm text-slate-500">
-          No hay productos registrados todavía. Crea uno en la pantalla de Productos antes de
-          registrar movimientos.
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-8">
+      <header className="border-b border-slate-200 pb-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Movimientos</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Registra entradas y salidas de inventario y consulta el historial reciente.
         </p>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <MovementForm
-            title="Registrar entrada"
-            actionLabel="Guardar entrada"
-            savingLabel="Guardando entrada..."
-            products={products}
-            submitting={submitting}
-            onSubmit={handleEntry}
-          />
-          <MovementForm
-            title="Registrar salida"
-            actionLabel="Guardar salida"
-            savingLabel="Guardando salida..."
-            products={products}
-            submitting={submitting}
-            onSubmit={handleExit}
-          />
+      </header>
+
+      {(error || successMessage) && (
+        <div className="flex flex-col gap-3">
+          {error && <Alert type="error">{error}</Alert>}
+          {successMessage && <Alert type="success">{successMessage}</Alert>}
         </div>
       )}
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="mb-2 text-lg font-semibold text-slate-800">Historial de movimientos</h2>
-        {loading ? (
-          <p className="text-sm text-slate-500">Cargando historial...</p>
+      <section aria-labelledby="registro-movimientos">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div>
+            <h2 id="registro-movimientos" className="text-lg font-semibold text-slate-900">
+              Registrar movimiento
+            </h2>
+            <p className="text-sm text-slate-500">
+              Elige si el producto entra al inventario o sale de él.
+            </p>
+          </div>
+        </div>
+
+        {products.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
+            No hay productos registrados todavía. Crea uno en la pestaña &quot;Productos&quot; antes
+            de registrar movimientos.
+          </p>
         ) : (
-          <MovementHistoryTable movements={movements} />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <MovementForm
+              title="Registrar entrada"
+              actionLabel="Guardar entrada"
+              savingLabel="Guardando entrada..."
+              products={products}
+              submitting={submitting}
+              onSubmit={handleEntry}
+              variant="entry"
+            />
+            <MovementForm
+              title="Registrar salida"
+              actionLabel="Guardar salida"
+              savingLabel="Guardando salida..."
+              products={products}
+              submitting={submitting}
+              onSubmit={handleExit}
+              variant="exit"
+            />
+          </div>
         )}
-      </div>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">Historial de movimientos</h2>
+            <p className="text-sm text-slate-500">
+              Entradas y salidas registradas, con su fecha y cantidad.
+            </p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+            {loading
+              ? 'Cargando...'
+              : `${movements.length} ${movements.length === 1 ? 'movimiento' : 'movimientos'}`}
+          </span>
+        </div>
+        <div className="p-4">
+          {loading ? (
+            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+              Cargando historial...
+            </p>
+          ) : (
+            <MovementHistoryTable movements={movements} />
+          )}
+        </div>
+      </section>
     </div>
   )
 }
