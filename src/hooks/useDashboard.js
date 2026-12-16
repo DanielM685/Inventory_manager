@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as dashboardService from '../services/dashboardService'
 import * as salesService from '../services/salesService'
+import { todayIso } from '../utils/date'
 
 const emptySummary = {
   totalProducts: 0,
@@ -8,10 +9,6 @@ const emptySummary = {
   recentMovementsCount: 0,
   todayRevenue: 0,
   totalProfit: 0
-}
-
-function todayIso() {
-  return new Date().toISOString().slice(0, 10)
 }
 
 export function useDashboard() {

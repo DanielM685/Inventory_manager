@@ -15,6 +15,10 @@ npm run dev
 ```
 Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 
+- **Lint:** `npm run lint` · **Formato:** `npm run format` (reescribe todo el repo).
+- **Empaquetado adicional:** `npm run build:unpack`, `build:mac`, `build:linux`.
+- **Tests:** no hay script ni framework de pruebas.
+
 ## Mapa de carpetas
 
 ### Proceso Main / Backend
@@ -33,11 +37,9 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 - `src/hooks/` — estado y llamadas a `window.api`.
 - `src/services/` — envoltorios de `window.api` para el renderer.
 - `src/navigation/` — rutas y barra de navegación.
+- `src/utils/` — utilidades compartidas del renderer (fechas).
 - `src/index.css` — Tailwind.
 
 ### Otros
 - `src/index.html`; configs: `electron.vite.config.mjs`, `tailwind.config.js`, `eslint.config.mjs`.
 - `resources/` (iconos), `data/` (SQLite local), `backups/`, `build/`, `dist/`.
-
-## Regla estricta
-No modificar nada bajo `electron/` (incluye `preload.js` y los canales IPC) ni bajo `backend/` —ni renombrar, añadir o alterar canales IPC— a menos que el usuario lo solicite **explícitamente** en su petición. El trabajo por defecto se limita a `src/` y a la documentación de la raíz.

@@ -34,8 +34,12 @@ function normalizeNonNegativeAmount(value, fieldLabel) {
   return numericValue
 }
 
+// Fecha local (YYYY-MM-DD), no UTC: toISOString() adelantaria el dia por la noche.
 function todayAsSaleDate() {
-  return new Date().toISOString().slice(0, 10) // YYYY-MM-DD
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
 }
 
 // sale_date es la fecha "de negocio" (ver VENTAS_SPEC.md 3.2): la fija este service,

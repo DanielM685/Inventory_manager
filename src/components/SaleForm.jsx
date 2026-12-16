@@ -1,10 +1,7 @@
 import { useState } from 'react'
+import { todayIso } from '../utils/date'
 
 const emptyLine = { product_id: '', quantity: '', unit_price: '' }
-
-function todayIso() {
-  return new Date().toISOString().slice(0, 10)
-}
 
 function formatMoney(amount) {
   return amount.toLocaleString('es-CO')
