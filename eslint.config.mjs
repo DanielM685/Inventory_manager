@@ -24,7 +24,9 @@ export default [
     },
     rules: {
       ...eslintPluginReactHooks.configs.recommended.rules,
-      ...eslintPluginReactRefresh.configs.vite.rules
+      ...eslintPluginReactRefresh.configs.vite.rules,
+      // El proyecto no usa PropTypes.
+      'react/prop-types': 'off'
     }
   },
   eslintConfigPrettier
