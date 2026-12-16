@@ -23,14 +23,14 @@ git worktree remove ../inv-<nombre>
 
 ## Ola 0 — Preparación (directo en `main`, sin worktree)
 
-### [ ] 0. Base limpia
+### [x] 0. Base limpia
 - **Worktree:** ninguno (`main`).
 - **Archivos:** `AGENTS.md`, `AUDIT.md`, `ROADMAP.md`, `backend/modules/sales/salesService.js`, `src/components/SaleForm.jsx`, `src/hooks/useDashboard.js`, `src/utils/`, `.gitattributes` (nuevo), `eslint.config.mjs`.
 - **Agente:** Claude Code.
 - **Tareas:**
-  - [ ] Revisar y confirmar (commit) los cambios pendientes. Un worktree nuevo no ve lo que no tiene commit.
-  - [ ] Añadir `.gitattributes` con `* text=auto eol=lf` y renovar la copia local (elimina 1730 advertencias CRLF).
-  - [ ] Desactivar `react/prop-types` en `eslint.config.mjs` (elimina 64 errores). Si se prefiere usar PropTypes, hay que repartir esa tarea entre los bloques de la Ola 3 y asignar `package.json`, `Alert.jsx` y `NavBar.jsx`.
+  - [x] Revisar y confirmar (commit) los cambios pendientes. Un worktree nuevo no ve lo que no tiene commit.
+  - [x] Añadir `.gitattributes` con `* text=auto eol=lf` y renovar la copia local (elimina 1730 advertencias CRLF).
+  - [x] Desactivar `react/prop-types` en `eslint.config.mjs` (elimina 64 errores). Si se prefiere usar PropTypes, hay que repartir esa tarea entre los bloques de la Ola 3 y asignar `package.json`, `Alert.jsx` y `NavBar.jsx`.
 - **Verificación:** `git status` limpio; `npm run lint` sin errores `react/prop-types` ni advertencias CRLF; `npm run build`.
 
 ---
@@ -128,10 +128,10 @@ Ningún bloque de esta ola cambia `preload.js`, `electron/ipc/`, `backend/` ni `
 
 ### [ ] 9. Dashboard
 - **Worktree:** `inv-ui-dashboard` · rama `fix/ui-dashboard`
-- **Archivos:** `src/pages/Dashboard.jsx`, `src/hooks/useDashboard.js`, `src/components/LowStockTable.jsx`.
+- **Archivos:** `src/pages/Dashboard.jsx`, `src/hooks/useDashboard.js`, `src/components/LowStockTable.jsx`, `src/navigation/AppNavigator.jsx`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] Corregir `set-state-in-effect` y comillas sin escapar.
+  - [ ] Corregir `set-state-in-effect`, comillas sin escapar y formato.
 - **Verificación:** lint del bloque; `npm run build`; comprobar que el conteo de movimientos recientes puede superar 10.
 
 ---
