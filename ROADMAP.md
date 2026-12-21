@@ -1,23 +1,119 @@
 # ROADMAP.md — Ejecución con Git Worktrees en paralelo
 
-Fuente: `AGENTS.md` y `AUDIT.md` (2026-12-15).
+Fuentes: `AGENTS.md`, `AUDIT.md` (2026-12-15) y verificación del repositorio en `main` (`44fef84`, 2026-12-21).
+
+## Estado real verificado (2026-12-21)
+
+- **Lint** (`npx eslint .`): 10 errores y 33 advertencias (las cifras de `AUDIT.md` §4 son anteriores a la Ola 0). Cada problema está asignado a un bloque; tras la Ola 3, `npx eslint .` debe dar 0 problemas.
+  - Errores: `react-hooks/set-state-in-effect` en `ProductForm.jsx`, `useDashboard.js`, `useMovements.js`, `useProducts.js`, `useSales.js` y `useSalesReports.js`; `react/no-unescaped-entities` en `Dashboard.jsx:134` y `Sales.jsx:65`.
+  - Advertencias (`prettier/prettier`): en `backend/`, `electron/ipc/` y `src/`, repartidas entre los bloques.
+- **Build:** correcto. El aviso `MODULE_TYPELESS_PACKAGE_JSON` viene de `postcss.config.js`, no de main ni de preload.
+- **Pruebas:** `database.js` y `backupService.js` importan `app` de `electron`. Ese import falla fuera del proceso Main de Electron (`SyntaxError: ... does not provide an export named 'app'`). Por eso no se puede probar el backend sin el desacople de la Ola 1.
+- **Runtime de pruebas:** `ELECTRON_RUN_AS_NODE=1 electron --test` funciona (Node 22.22, ABI 140) y carga `better-sqlite3`. Se usa el Node de Electron para tener el mismo ABI que la app.
+- **Datos en desarrollo:** la BD es `process.cwd()/data/consultorio.db` y los backups van a `process.cwd()/backups`. **Cada worktree tiene su propia BD vacía.** En producción: `userData/database/consultorio.db` y `userData/backups`.
 
 ## Reglas
 
-1. **Perímetro cerrado:** cada bloque edita solo sus archivos. Si necesita otro, se detiene y se actualiza este roadmap.
-2. **Olas:** los bloques de una misma ola van en paralelo. Una ola empieza cuando la anterior está fusionada en `main`.
-3. **Checkboxes:** se marcan solo en `main`, después de fusionar. Ningún worktree edita `ROADMAP.md`.
-4. **Sin formato global:** no ejecutar `npm run format` (reescribe todo el repo). Usar `npx prettier --write <archivos del bloque>`.
-5. **Cada worktree** necesita su propio `npm install`. Antes de probar, confirmar qué base de datos usa la app, para no tocar datos reales.
-6. **Lint por bloque:** `npx eslint <archivos>`. El `npm run lint` global solo quedará limpio al final.
-7. **⚠** = ruta deducida o no nombrada en la documentación. Confirmarla en `main` antes de crear el worktree.
+1. **Perímetro cerrado:** cada bloque edita solo los archivos que tiene listados. Los archivos nuevos también se listan. Si hace falta otro archivo, el bloque se detiene y primero se actualiza este roadmap en `main`.
+2. **Olas:** los bloques de una misma ola corren en paralelo, y ningún archivo aparece en dos bloques de la misma ola. Una ola empieza cuando la anterior está fusionada en `main`.
+3. **Contratos:** la sección [Contratos](#contratos) es la interfaz entre bloques. Un bloque no cambia un contrato que no le pertenece. Si lo necesita, se detiene.
+4. **Checkboxes:** se marcan solo en `main`, después de fusionar. Ningún worktree edita `ROADMAP.md`.
+5. **Formato:** nunca `npm run format`. Usar `npx prettier --write <archivos del perímetro>`.
+6. **Lint por bloque:** `npx eslint <archivos del perímetro>` debe dar **0 problemas** (errores y advertencias).
+7. **Datos:** cada worktree necesita su propio `npm install`. Desde la Ola 2 (bloque 5b), `npm run seed:dev` llena la BD del worktree con datos de prueba. Nunca copiar una BD real a un worktree.
+8. **Comandos:** los ejemplos con `grep` son para Git Bash.
+9. **Revisión de contratos:** si un bloque que **define** un contrato no corre en Claude Code (bloques 3 y 11), se revisa antes de fusionar con Claude Code · Sonnet · esfuerzo bajo. La revisión compara el diff con el contrato y no reescribe código.
+
+### Agentes
+
+Cada bloque indica `Entorno · Modelo · esfuerzo` (bajo / medio / alto). En OpenCode no se indica esfuerzo.
+
+| Entorno · Modelo | Úsalo para | Bloques |
+|---|---|---|
+| **Claude Code · Opus** | Solo arquitectura crítica, integridad de datos y auditoría final. | 1, 10, 16 |
+| **Claude Code · Sonnet** | Riesgo de pérdida de datos o superficie IPC/preload; revisiones de contrato (regla 9). | 5, 13 |
+| **Antigravity · Neon** (más capaz) | Lógica de dominio con pruebas, sobre contratos ya escritos en este roadmap. | 3, 4, 11 |
+| **Antigravity · Helio** (ligero) | Lógica de hooks acotada y UI con flujos sensibles. | 6, 12 |
+| **OpenCode** (gratuito) | UI, CSS, componentes, configuración, empaquetado, datos de prueba y documentación mecánica. | 2, 5b, 7, 8, 9, 14, 15 |
+
+### Flujo
 
 ```bash
 git worktree add ../inv-<nombre> -b <rama> main
+cd ../inv-<nombre> && npm install # npm install (solo si no usas node_modules compartido en Orca o si el bloque cambia package.json)
 # trabajar, verificar y hacer commit
-git merge --no-ff <rama>          # desde main
+cd ../Inventory_manager && git merge --no-ff <rama>
+npm test && npm run build          # en main, tras cada fusión (desde la Ola 1)
 git worktree remove ../inv-<nombre>
 ```
+
+---
+
+## Contratos
+
+Cada contrato lo define el bloque **dueño**. Los demás lo usan sin modificarlo.
+
+### C1 — Inicialización de datos (dueño: bloque 1)
+- `backend/` **no importa `electron`.** Solo `electron/` conoce `app`, `dialog` y las rutas del sistema.
+- `backend/database/database.js` exporta:
+  - `initDatabase(filePath)`: abre la BD, activa `journal_mode = WAL` y `foreign_keys = ON` y migra. Asigna la instancia solo si la migración termina bien. Si falla, cierra el handle y relanza el error.
+  - `getDatabase()`: devuelve la instancia. Lanza un error si la BD no está inicializada.
+  - `getDatabasePath()` y `closeDatabase()`.
+  - `runMigrations(db, list = migrations)`: cada migración corre en su propia transacción, junto con su `user_version`. Lanza un error si `user_version > CURRENT_SCHEMA_VERSION`.
+  - `CURRENT_SCHEMA_VERSION`.
+- `backend/backup/backupService.js` exporta `configureBackupsDir(dir)`. Sin configurar, sus funciones lanzan un error.
+- `electron/main.js` calcula **exactamente las rutas actuales**:
+  - Empaquetado: `userData/database/consultorio.db` y `userData/backups`.
+  - Desarrollo: `cwd/data/consultorio.db` y `cwd/backups`.
+
+  Cambiarlas dejaría huérfanos los datos de instalaciones existentes.
+
+### C2 — Validación compartida (dueño: bloque 1)
+`backend/shared/validation.js` (nuevo, sin dependencias) exporta:
+- `class ValidationError` (`name = 'ValidationError'`, el nombre que revisa `ipcResult.js`).
+- `toInteger(value, label)`: acepta enteros y cadenas numéricas enteras (`3`, `'3'`). Rechaza `1.5`, `''`, `null`, booleanos y `NaN` con el error `` `${label} debe ser un número entero.` ``. No valida el rango: eso lo decide cada servicio, con sus mensajes actuales.
+- `isIsoDate(value)`: `true` solo para `YYYY-MM-DD` con fecha de calendario válida.
+
+Ambos dominios importan desde aquí. Así se cumple `VENTAS_SPEC.md` §2.2: `sales` no depende del servicio de `inventory`.
+
+### C3 — Resumen del dashboard (dueño: bloque 3)
+- `dashboardService.getSummary()` mantiene la forma `{ totalProducts, lowStockCount, recentMovementsCount }`.
+- `recentMovementsCount` pasa a significar **movimientos de los últimos 7 días**: `created_at >= STRFTIME('%Y-%m-%dT%H:%M:%fZ','now','-7 days')`, sin tope.
+- `getRecentMovements()` sigue devolviendo los 10 últimos.
+- Los repositories de `inventory` solo **añaden** funciones: `salesService` usa `productRepository` y `movementRepository`, así que no se cambia ninguna firma existente.
+
+### C4 — Backups (dueño: bloque 5; lo amplía el bloque 10)
+- Nombre de archivo: `backup_YYYY-MM-DD_HHMMSS.db`. Si el nombre ya existe, se añade el sufijo `-2`, `-3`… Hoy la resolución es de minutos, y dos copias en el mismo minuto se sobrescriben.
+- Patrón reconocido (también para los nombres antiguos): `/^backup_\d{4}-\d{2}-\d{2}_\d{4}(\d{2})?(-\d+)?\.db$/`. Ningún otro archivo de la carpeta se lee ni se borra.
+- `listBackups()` → `[{ fileName, sizeBytes, createdAt }]`, del más reciente al más antiguo.
+- Retención: después de cada backup correcto se conservan los `BACKUP_RETENTION_COUNT = 30` más recientes.
+
+### C5 — Restauración y exportación por IPC (dueño: bloque 10)
+`window.api.backup` queda así:
+
+| Método | Devuelve (dentro de `{ success, data \| message }`) |
+|---|---|
+| `createManual()` | `{ fileName, path, createdAt }` (sin cambios) |
+| `list()` | lo mismo que `listBackups()` (C4) |
+| `restore(fileName)` | `{ restored: true, safetyBackup }`; la app se reinicia ~500 ms después |
+| `restoreFromFile()` | Main abre el diálogo y devuelve `{ canceled: true }` o lo mismo que `restore` |
+| `exportCopy()` | Main abre el diálogo de guardado y devuelve `{ canceled: true }` o `{ path }` |
+
+- El renderer **nunca envía rutas absolutas**. `fileName` se resuelve dentro de la carpeta de backups, y se rechazan los separadores y `..`.
+- Si algo falla, la BD actual sigue abierta y sin cambios.
+
+### C6 — Paginación (dueño: bloque 11; lo consume el bloque 13)
+- `inventoryService.getMovementHistoryPage({ limit, offset })` y `salesService.getSalesPage({ limit, offset })` devuelven `{ items, total, limit, offset }`.
+- `limit`: entero entre 1 y 200 (por defecto 50). `offset`: entero ≥ 0 (por defecto 0).
+- Orden estable:
+  - Movimientos: `created_at DESC, id DESC`.
+  - Ventas: `sale_date DESC, created_at DESC, id DESC`.
+- Los `items` de ventas conservan las columnas actuales (`item_count`, `total`).
+- Las funciones `getMovementHistory()` y `getAllSales()` siguen existiendo hasta el bloque 13.
+
+### C7 — Hooks de UI (dueño: Ola 3)
+- **Carga inicial sin `set-state-in-effect`:** el estado `loading` empieza en `true`. El efecto llama al servicio y aplica el resultado en `.then`, protegido con `let active = true` y la limpieza `() => { active = false }`. `refresh` sigue disponible para recargas por eventos. Esto también es necesario con `React.StrictMode`.
+- **Forma de `useProducts()` (fija):** `{ products, loading, submitting, error, successMessage, searchTerm, search, createProduct, updateProduct, removeProduct, refresh }`. Movimientos y Ventas leen `error` y `loading` de aquí sin modificar el hook.
 
 ---
 
@@ -35,163 +131,366 @@ git worktree remove ../inv-<nombre>
 
 ---
 
-## Ola 1 — Red de seguridad
+## Ola 1 — Fundación (en paralelo)
 
-### [ ] 1. Infraestructura de pruebas (auditoría #4)
-- **Worktree:** `inv-tests` · rama `chore/test-harness`
-- **Archivos:** `package.json`, `package-lock.json`, `test/harness/**` (nuevo), `test/smoke.test.js` (nuevo).
-- **Agente:** Claude Code.
+### [ ] 1. Desacople de Electron, migraciones, proceso Main y banco de pruebas (#2, #3, #4, #12)
+- **Worktree:** `inv-foundation` · rama `chore/foundation`
+- **Archivos:**
+  - Existentes: `backend/database/database.js`, `backend/backup/backupService.js` (solo `configureBackupsDir`), `electron/main.js`, `package.json`.
+  - Nuevos: `backend/shared/validation.js`, `scripts/electron-node.mjs`, `test/helpers/tempDb.mjs`, `test/database.test.mjs`, `test/validation.test.mjs`.
+- **Agente:** Claude Code · Opus · alto.
+- **Contratos que define:** C1 y C2.
 - **Tareas:**
-  - [ ] Crear el script `npm test`, que descubra `test/*.test.js` sin tener que editar `package.json` después.
-  - [ ] Probar con una base temporal, nunca con `data/consultorio.db`.
-  - [ ] Ejecutar las pruebas con el Node de Electron si `better-sqlite3` falla por `NODE_MODULE_VERSION`.
-- **Verificación:** `npm test` pasa y la app sigue arrancando con `npm run dev`.
+  - [ ] **BD (C1):** quitar `import { app } from 'electron'` de `database.js`. Añadir `initDatabase(filePath)`, asignar la instancia solo tras migrar y exportar `runMigrations(db, list)`. Cada migración y su `user_version` van en una sola `db.transaction`. Rechazar una BD con `user_version` mayor que el esquema actual.
+  - [ ] **Backups (C1):** quitar el import de `electron` de `backupService.js` y añadir `configureBackupsDir(dir)`. No cambiar nada más: la rotación es del bloque 5.
+  - [ ] **Main:**
+    - Calcular las rutas actuales y llamar a `initDatabase` y `configureBackupsDir`.
+    - Si la BD falla: `dialog.showErrorBox`, sin backup automático ni ventana, y después `app.quit()`.
+    - Llamar a `app.requestSingleInstanceLock()`. Con `second-instance`, restaurar y enfocar la ventana.
+    - `setWindowOpenHandler` abre solo URLs `https:` (validadas con `new URL`).
+    - Bloquear `will-navigate` hacia orígenes distintos del de la app.
+  - [ ] **Validación (C2):** crear `backend/shared/validation.js`. Todavía no se usa en los servicios: lo adoptan los bloques 3 y 4.
+  - [ ] **Banco de pruebas:**
+    - `scripts/electron-node.mjs` lanza el binario de Electron (`import electronPath from 'electron'`) con `ELECTRON_RUN_AS_NODE=1` y `--disable-warning=MODULE_TYPELESS_PACKAGE_JSON`, y le pasa los argumentos.
+    - Script `"test": "node scripts/electron-node.mjs --test \"test/**/*.test.mjs\""`. Las pruebas nuevas se descubren sin editar `package.json`.
+    - `test/helpers/tempDb.mjs` crea una BD con `initDatabase` en `os.tmpdir()` y la borra al terminar. Las pruebas nunca tocan `data/`.
+    - `scripts/electron-node.mjs` es genérico: el bloque 5b lo reutiliza para `seed:dev` sin modificarlo.
+  - [ ] **No** añadir `"type": "module"`: el preload con `sandbox: true` debe seguir siendo CJS y `main` apunta a `out/main/index.js`.
+- **Verificación:**
+  - `npm test`: pasan las pruebas de BD desde cero hasta la v2, de v1 a v2, de una migración inyectada que falla (`user_version` no avanza y no quedan tablas parciales), de la versión futura rechazada y de `toInteger`/`isIsoDate`.
+  - `grep -rn "from 'electron'" backend/` no devuelve nada.
+  - `npx eslint backend/database backend/backup backend/shared electron/main.js scripts test` sin problemas; `npm run build`.
+  - Prueba manual en el worktree: `npm run start` abre la app con la BD vacía, que se crea y se migra. Un segundo `npm run start` enfoca la ventana existente.
+  - Con `printf basura > data/consultorio.db && npm run start`, aparece el diálogo de error, la app se cierra y el archivo no cambia.
+- **Al fusionar (en `main`):** en `AGENTS.md`, cambiar la línea «Tests» (hoy marcada como pendiente de la Ola 1) por `npm test`, para que las olas siguientes lo conozcan.
+
+### [ ] 2. Configuración de build y empaquetado (#11, aviso de build)
+- **Worktree:** `inv-packaging` · rama `chore/packaging`
+- **Archivos:** `electron-builder.yml`, `postcss.config.js` → `postcss.config.mjs` (renombrar).
+- **Agente:** OpenCode.
+- **Tareas:**
+  - [ ] Excluir del instalador `AGENTS.md`, `CLAUDE.md`, `AUDIT.md`, `ROADMAP.md`, `test/**`, `scripts/**`, `.gitattributes`, `.editorconfig`, `postcss.config.*` y `tailwind.config.*`.
+  - [ ] Renombrar `postcss.config.js` a `.mjs` sin cambiar su contenido. Esto elimina el aviso `MODULE_TYPELESS_PACKAGE_JSON`.
+- **Verificación:**
+  - `npm run build 2>&1 | grep -c MODULE_TYPELESS` → `0`.
+  - `grep -l "bg-slate-100" out/renderer/assets/*.css` encuentra el CSS, así que Tailwind sigue activo.
+  - `npm run build:unpack`, y después `npx asar list dist/win-unpacked/resources/app.asar | grep -v node_modules | grep -Ei '\.md$|test|scripts|data|backups'` no devuelve nada.
 
 ---
 
-## Ola 2 — Backend y contratos de datos (en paralelo)
+## Ola 2 — Contratos de dominio en el backend (en paralelo)
 
-### [ ] 2. Migraciones y proceso Main (#2, #3, #12, aviso de build)
-- **Worktree:** `inv-db` · rama `fix/db-migrations`
-- **Archivos:** `backend/database/database.js`, `electron/main.js`, `package.json`, `test/database.test.js` (nuevo).
-- **Agente:** Claude Code.
-- **Tareas:**
-  - [ ] Ejecutar las migraciones en transacción, incluido `user_version`.
-  - [ ] Asignar `dbInstance` solo después de migrar.
-  - [ ] Mostrar el fallo de BD al usuario y no operar sin migrar.
-  - [ ] Validar el protocolo en `shell.openExternal` y bloquear una segunda instancia.
-  - [ ] Añadir `"type": "module"` solo si el build y el arranque siguen funcionando (puede cambiar cómo se cargan main y preload).
-- **Verificación:** `npm test` (una migración que falla no deja esquema parcial); `npm run build`; `npm run start` abre la app y un segundo arranque no crea otra ventana.
+Las Olas 2 y siguientes pueden usar `test/helpers/tempDb.mjs` pero no modificarlo. Si necesitan otra utilidad, la crean dentro de su propio archivo de prueba.
 
-### [ ] 3. Contratos de inventario (#8, #10)
+### [ ] 3. Inventario: enteros y movimientos recientes (#8, #10)
 - **Worktree:** `inv-inventory` · rama `fix/inventory-contracts`
-- **Archivos:** `backend/modules/inventory/inventoryService.js`, `backend/modules/inventory/movementRepository.js`, `backend/modules/inventory/productRepository.js`, `backend/modules/inventory/dashboardService.js`, `electron/ipc/inventory/productHandlers.js`, `test/inventory.test.js` (nuevo).
-- **Agente:** Claude Code.
+- **Archivos:** `backend/modules/inventory/inventoryService.js`, `backend/modules/inventory/dashboardService.js`, `backend/modules/inventory/movementRepository.js`, `backend/modules/inventory/productRepository.js`, `electron/ipc/inventory/productHandlers.js`, `test/inventory.test.mjs` (nuevo).
+- **Agente:** Antigravity · Neon · medio. Antes de fusionar: revisión de C3 con Claude Code · Sonnet · bajo (regla 9).
+- **Contrato que define:** C3. **Usa:** C1 y C2.
 - **Tareas:**
-  - [ ] Rechazar decimales en cantidades y montos.
-  - [ ] Contar los movimientos recientes sin el tope de 10, sin cambiar la forma de la respuesta.
-  - [ ] Corregir el formato de estos archivos.
-- **Verificación:** `npm test`; `npx eslint` sobre los archivos del bloque.
+  - [ ] Pasar cantidades, mínimos, costos y precios por `toInteger` (C2) antes de comprobar el rango. Importar `ValidationError` desde `backend/shared/validation.js` y volver a exportarlo, para no romper importaciones.
+  - [ ] Añadir `movementRepository.countSince(isoTimestamp)` y aplicar C3 en `getSummary()`.
+  - [ ] Formatear con Prettier los 5 archivos.
+- **Verificación:**
+  - `npm test` (`inventory.test.mjs`): `1.5` y `''` se rechazan y `'3'` se acepta. Una salida mayor que el stock se rechaza sin cambiar nada. No se puede eliminar un producto con movimientos. `recentMovementsCount` vale 12 después de 12 movimientos.
+  - `npx eslint` sobre el perímetro sin problemas.
 
-### [ ] 4. Contratos de ventas (#10)
+### [ ] 4. Ventas: enteros, fechas y filtros (#10 y omisiones de la auditoría)
 - **Worktree:** `inv-sales-api` · rama `fix/sales-contracts`
-- **Archivos:** `backend/modules/sales/salesService.js`, `backend/modules/sales/salesRepository.js`, `electron/ipc/sales/salesHandlers.js`, `test/sales.test.js` (nuevo).
-- **Agente:** Claude Code.
+- **Archivos:** `backend/modules/sales/salesService.js`, `backend/modules/sales/salesRepository.js`, `electron/ipc/sales/salesHandlers.js`, `test/sales.test.mjs` (nuevo).
+- **Agente:** Antigravity · Neon · alto. Esfuerzo alto porque las pruebas de atomicidad y anulación protegen el stock y el historial existentes.
+- **Usa:** C1 y C2. **No edita** repositories de `inventory` (C3).
 - **Tareas:**
-  - [ ] Rechazar decimales en cantidades y montos.
-  - [ ] Cubrir con pruebas la venta, la anulación, el stock y la fecha local.
-  - [ ] Corregir el formato de estos archivos.
-- **Verificación:** `npm test`; `npx eslint` sobre los archivos del bloque.
+  - [ ] Cantidades y precios por `toInteger`. Usar el `ValidationError` compartido.
+  - [ ] `sale_date` debe pasar `isIsoDate`. Hoy se acepta cualquier texto que entienda `Date.parse`, lo que rompe la comparación de texto de los reportes.
+  - [ ] Filtros de reportes: `from` y `to` vacíos o `isIsoDate`. Si `from > to`, lanzar `ValidationError`. `limit` entero entre 1 y 100 (por defecto 10). Hoy `-1` en SQLite significa sin límite.
+  - [ ] Formatear con Prettier los 3 archivos.
+- **Verificación:**
+  - `npm test` (`sales.test.mjs`) cubre estos casos:
+    - Una venta de 2 líneas descuenta stock y crea 2 salidas.
+    - Si la 2.ª línea no tiene stock suficiente, toda la venta se revierte: stock, movimientos y ventas quedan sin cambios.
+    - Una venta con el mismo producto en dos líneas descuenta el total.
+    - Anular la venta restaura el stock y borra sus movimientos.
+    - Se rechazan `1.5`, `'2026-13-01'`, `'1 dic'` y `from > to`.
+    - `getSummary` suma correctamente.
+  - `npx eslint` sobre el perímetro sin problemas.
 
-### [ ] 5. Rotación de backups (#9, parte 1)
+### [ ] 5. Backups: nombres únicos, rotación y listado (#9, parte 1)
 - **Worktree:** `inv-backup` · rama `fix/backup-rotation`
-- **Archivos:** `backend/backup/backupService.js`, `electron/ipc/backupHandlers.js`, `test/backup.test.js` (nuevo).
-- **Agente:** Claude Code.
+- **Archivos:** `backend/backup/backupService.js`, `electron/ipc/backupHandlers.js` (solo formato), `test/backup.test.mjs` (nuevo).
+- **Agente:** Claude Code · Sonnet · medio. La rotación borra archivos: un patrón mal escrito destruye backups reales.
+- **Contrato que define:** C4. **Usa:** C1.
 - **Tareas:**
-  - [ ] Rotar los backups con una política de retención definida.
-  - [ ] Corregir el formato del handler.
-- **Verificación:** `npm test` en una carpeta temporal (conserva los N más recientes y no borra archivos ajenos).
+  - [ ] Nombres con segundos y sufijo si hay colisión. `findMostRecentBackup` usa el patrón de C4.
+  - [ ] `listBackups()` y rotación con `BACKUP_RETENTION_COUNT = 30`, aplicada después de cada backup correcto.
+  - [ ] Formatear con Prettier `backupHandlers.js`.
+- **Verificación:**
+  - `npm test` (`backup.test.mjs`, carpeta temporal con `configureBackupsDir`):
+    - Dos backups en el mismo minuto generan dos archivos.
+    - Con 32 backups quedan los 30 más recientes.
+    - `notas.txt` y `otra.db` siguen ahí.
+    - Se reconocen los nombres antiguos sin segundos.
+    - El backup automático se omite si hay uno de menos de 24 h.
+  - `npx eslint` sobre el perímetro sin problemas.
+
+### [ ] 5b. Datos de prueba para desarrollo (`seed:dev`)
+- **Worktree:** `inv-seed` · rama `chore/dev-seed`
+- **Archivos:** `scripts/seed-dev-db.mjs` (nuevo), `package.json` (solo el script `seed:dev`).
+- **Agente:** OpenCode.
+- **Usa:** C1 y `scripts/electron-node.mjs` (bloque 1), sin modificarlos. Llama a los servicios con sus firmas actuales, que los bloques 3 y 4 no cambian. Usa solo enteros y fechas `YYYY-MM-DD`, así que también funciona con la validación nueva.
+- **Tareas:**
+  - [ ] Añadir el script `"seed:dev": "node scripts/electron-node.mjs scripts/seed-dev-db.mjs"`.
+  - [ ] El seed inicializa la BD con `initDatabase(join(process.cwd(), 'data', 'consultorio.db'))`. Se niega a seguir si el archivo ya existe, salvo con `--force`, y nunca usa otra ruta.
+  - [ ] Generar con los servicios reales (`createProduct`, `registerEntry`, `registerExit`, `createSale`):
+    - 15 productos.
+    - 100 movimientos directos.
+    - 60 ventas de 1 línea, con `sale_date` repartida en los últimos 30 días. Cada venta crea además su salida, así que habrá **160 movimientos** en total.
+    - Al terminar, **exactamente 3 productos** con stock bajo.
+- **Verificación:**
+  - En el worktree, `npm run seed:dev` termina sin errores. Al repetirlo, se niega.
+  - `node scripts/electron-node.mjs -e "const D=require('better-sqlite3');const db=new D('data/consultorio.db');console.log(db.prepare('SELECT (SELECT COUNT(*) FROM products) p,(SELECT COUNT(*) FROM movements) m,(SELECT COUNT(*) FROM sales) s,(SELECT COUNT(*) FROM products WHERE quantity<=minimum_quantity) low').get())"` → `{ p: 15, m: 160, s: 60, low: 3 }`.
+  - `npx eslint scripts/seed-dev-db.mjs` sin problemas.
+- **Al fusionar (en `main`):** añadir `npm run seed:dev` a la sección «Desarrollo» de `AGENTS.md`.
+
+**Al cerrar la Ola 2 (en `main`):** `npx eslint backend electron scripts test` sin problemas.
 
 ---
 
 ## Ola 3 — Interfaces por vista (en paralelo)
 
-Ningún bloque de esta ola cambia `preload.js`, `electron/ipc/`, `backend/` ni `src/services/`. `useProducts.js` pertenece al bloque 6; los demás solo lo consumen, sin cambiar lo que devuelve.
+Ningún bloque de esta ola cambia `electron/`, `backend/` ni `src/services/`. Todos aplican el patrón de carga de C7.
+
+**Prueba manual común:** dentro del worktree, `npm run seed:dev && npm run dev`.
 
 ### [ ] 6. Productos (#7)
 - **Worktree:** `inv-ui-products` · rama `fix/ui-products`
-- **Archivos:** `src/hooks/useProducts.js`, `src/components/ProductForm.jsx`, `src/components/ProductTable.jsx`, `src/pages/Products.jsx` ⚠.
-- **Agente:** OpenCode.
+- **Archivos:** `src/hooks/useProducts.js`, `src/components/ProductForm.jsx`, `src/pages/Products.jsx`.
+- **Agente:** Antigravity · Helio · medio. No va a OpenCode porque arregla una condición de carrera en un hook que usan otras dos vistas.
+- **Contrato:** C7. Mantener exacta la forma de `useProducts()`, porque la usan Movimientos y Ventas.
 - **Tareas:**
-  - [ ] Descartar respuestas de búsqueda antiguas.
-  - [ ] Corregir `set-state-in-effect` y el formato.
-- **Verificación:** lint del bloque; `npm run build`; buscar escribiendo rápido, crear, editar y eliminar.
+  - [ ] Descartar respuestas de búsqueda antiguas con un contador en `useRef`: solo se aplica la respuesta de la última petición.
+  - [ ] Carga inicial según C7.
+  - [ ] `ProductForm`: quitar el `useEffect` que copia `initialProduct` al estado. Inicializar el estado una vez y, en `Products.jsx`, montar el formulario con `key={editingProduct?.id ?? 'nuevo'}`.
+  - [ ] Campos numéricos con `step="1"`, `min="0"` e `inputMode="numeric"`.
+  - [ ] Formatear con Prettier los 3 archivos.
+- **Verificación:**
+  - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
+  - Prueba manual: editar el producto A y luego el B muestra los datos de B. Crear, editar y eliminar funciona. Un producto con movimientos muestra el error de bloqueo.
+  - Revisar en el código que una búsqueda antigua no puede sobrescribir la nueva.
 
 ### [ ] 7. Movimientos (#6)
 - **Worktree:** `inv-ui-movements` · rama `fix/ui-movements`
-- **Archivos:** `src/pages/Movements.jsx`, `src/hooks/useMovements.js`, `src/components/MovementHistoryTable.jsx`.
+- **Archivos:** `src/pages/Movements.jsx`, `src/hooks/useMovements.js`, `src/components/MovementForm.jsx`, `package.json`, `package-lock.json`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] Mostrar el error de carga de productos en lugar de "No hay productos".
-  - [ ] Corregir `set-state-in-effect`.
-- **Verificación:** lint del bloque; `npm run build`; simular un fallo de carga y registrar una entrada y una salida.
+  - [ ] Leer `error` y `loading` de `useProducts()` (C7). Mostrar el error de carga o «Cargando…» **antes** del mensaje «No hay productos».
+  - [ ] Carga inicial de `useMovements` según C7.
+  - [ ] `MovementForm`: cantidad con `step="1"`, `min="1"` e `inputMode="numeric"`. Quitar `PropTypes`, porque es el único archivo que lo usa.
+  - [ ] Ejecutar `npm uninstall prop-types`.
+  - [ ] Formatear con Prettier los 3 archivos `.jsx`/`.js`.
+- **Verificación:**
+  - `npx eslint` sobre el perímetro sin problemas; `npm ls prop-types` vacío; `npm run build`.
+  - Prueba manual: una entrada de 5 suma al stock. Una salida mayor que el stock muestra el error del backend.
+  - Revisar en el código el orden de las ramas error → cargando → vacío.
 
 ### [ ] 8. Ventas (#5, #6)
 - **Worktree:** `inv-ui-sales` · rama `fix/ui-sales`
 - **Archivos:** `src/pages/Sales.jsx`, `src/hooks/useSales.js`, `src/hooks/useSalesReports.js`, `src/components/SaleForm.jsx`, `src/components/SalesHistoryTable.jsx`, `src/components/SalesReports.jsx`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] Mostrar los errores de reportes y de carga de productos.
-  - [ ] Ajustar los campos para que solo acepten enteros.
-  - [ ] Corregir `set-state-in-effect`, comillas sin escapar y formato.
-- **Verificación:** lint del bloque; `npm run build`; vender, anular y consultar reportes.
+  - [ ] Mostrar `reports.error`, junto a los reportes, y el error y la carga de productos (C7).
+  - [ ] Carga inicial de `useSales` y `useSalesReports` según C7.
+  - [ ] Escapar las comillas en `Sales.jsx:65`.
+  - [ ] Campos de cantidad y precio en `SaleForm` solo enteros (`step="1"`, `inputMode="numeric"`).
+  - [ ] Formatear con Prettier los 6 archivos.
+- **Verificación:**
+  - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
+  - Prueba manual: una venta de 2 líneas descuenta stock. Al anularla, el stock se restaura.
+  - En reportes, poner `Desde` después de `Hasta` muestra el error del bloque 4. Cambiar la métrica reordena el top.
 
-### [ ] 9. Dashboard
+### [ ] 9. Dashboard y navegación
 - **Worktree:** `inv-ui-dashboard` · rama `fix/ui-dashboard`
 - **Archivos:** `src/pages/Dashboard.jsx`, `src/hooks/useDashboard.js`, `src/components/LowStockTable.jsx`, `src/navigation/AppNavigator.jsx`.
 - **Agente:** OpenCode.
+- **Usa:** C3, solo lectura. **No edita** `MovementHistoryTable.jsx`.
 - **Tareas:**
-  - [ ] Corregir `set-state-in-effect`, comillas sin escapar y formato.
-- **Verificación:** lint del bloque; `npm run build`; comprobar que el conteo de movimientos recientes puede superar 10.
+  - [ ] Carga inicial según C7. Conservar el primer mensaje de error en lugar de sobrescribirlo con el siguiente.
+  - [ ] Cambiar la etiqueta a «Movimientos (últimos 7 días)», según C3. Renombrar también la clave de `CARD_CONFIG`.
+  - [ ] Escapar las comillas en `Dashboard.jsx:134`.
+  - [ ] Formatear con Prettier los 4 archivos.
+- **Verificación:**
+  - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
+  - Prueba manual: con los datos de prueba, la tarjeta muestra más de 10 movimientos y la tabla muestra exactamente 10. Hay 3 productos con stock bajo.
+
+**Al cerrar la Ola 3 (en `main`):** `npx eslint .` → **0 problemas**.
 
 ---
 
-## Ola 4 — Funciones que cruzan capas (una tras otra)
+## Ola 4 — Backends de restauración y paginación (en paralelo)
 
-Los bloques 10 y 11 comparten `preload.js`: **no ejecutarlos en paralelo**.
-
-### [ ] 10. Paginación de historiales (#13)
-- **Worktree:** `inv-pagination` · rama `feat/history-pagination`
-- **Archivos:** `backend/modules/inventory/movementRepository.js`, `backend/modules/inventory/inventoryService.js`, `backend/modules/inventory/dashboardService.js`, `backend/modules/sales/salesRepository.js`, `backend/modules/sales/salesService.js`, `electron/ipc/inventory/` (handler de movimientos ⚠), `electron/ipc/sales/salesHandlers.js`, `electron/preload.js`, `src/services/` (movimientos y ventas ⚠), `src/hooks/useMovements.js`, `src/hooks/useSales.js`, `src/components/MovementHistoryTable.jsx`, `src/components/SalesHistoryTable.jsx`, `src/pages/Movements.jsx`, `src/pages/Sales.jsx`, `test/pagination.test.js` (nuevo).
-- **Agente:** Claude Code.
+### [ ] 10. Restaurar y exportar backups: backend e IPC (#9, parte 2)
+- **Worktree:** `inv-restore-api` · rama `feat/backup-restore-api`
+- **Archivos:** `backend/backup/backupService.js`, `electron/ipc/backupHandlers.js`, `electron/preload.js`, `src/services/backupService.js`, `test/restore.test.mjs` (nuevo).
+- **Agente:** Claude Code · Opus · alto. Lo amerita: es la única operación que reemplaza el archivo de la BD, recibe rutas desde la UI y tiene que poder volver atrás si falla.
+- **Contrato que define:** C5. **Usa:** C1 y C4.
 - **Tareas:**
-  - [ ] Definir primero el contrato (`limit`/`offset` y total) y después la interfaz.
-  - [ ] Comprobar que dashboard y reportes siguen usando todos los datos.
-- **Verificación:** `npm test`; `npm run build`; navegar entre páginas en ambos historiales y comparar los totales.
+  - [ ] **Validar sobre una copia temporal** en la carpeta de la BD, nunca sobre el archivo original. La copia debe pasar `PRAGMA integrity_check = 'ok'`, tener `1 ≤ user_version ≤ CURRENT_SCHEMA_VERSION` y contener las tablas `products`, `movements`, `sales` y `sale_items`, según su versión.
+  - [ ] **Orden de la restauración:**
+    1. Backup de seguridad con `createManualBackup`.
+    2. `wal_checkpoint(TRUNCATE)` y `closeDatabase()`.
+    3. Renombrar la copia validada sobre la ruta de la BD y borrar los `-wal` y `-shm` que queden.
+    4. `app.relaunch()` y `app.exit(0)` desde el handler.
 
-### [ ] 11. Restaurar backups (#9, parte 2)
-- **Worktree:** `inv-restore` · rama `feat/backup-restore`
-- **Archivos:** `backend/backup/backupService.js`, `backend/database/database.js`, `electron/ipc/backupHandlers.js`, `electron/preload.js`, `src/services/` (backup ⚠), `src/hooks/` (backup ⚠, si existe), `src/pages/Backup.jsx`, `test/restore.test.js` (nuevo).
-- **Agente:** Claude Code.
+    Si algo falla antes del paso 4, reabrir la BD original con `initDatabase`.
+  - [ ] Implementar `restoreFromFile()` y `exportCopy()` con `dialog` en el handler. Restringir `fileName` según C5.
+  - [ ] Añadir `list`, `restore`, `restoreFromFile` y `exportCopy` a `preload.js` y a `src/services/backupService.js`, como funciones explícitas y sin `invoke` genérico.
+- **Verificación:**
+  - `npm test` (`restore.test.mjs`):
+    - Una copia válida reemplaza los datos.
+    - Un archivo de bytes aleatorios se rechaza y la BD sigue abierta, con los mismos datos.
+    - Se rechaza `user_version = 99`.
+    - Se crea el backup de seguridad.
+    - Se rechazan `..\x.db` y `C:\x.db`.
+  - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
+  - Prueba manual con `npm run start` (no `dev`: el reinicio no se reconecta al servidor de Vite):
+    1. Datos de prueba, después `await window.api.backup.createManual()` en DevTools.
+    2. Crear un producto.
+    3. `await window.api.backup.restore('<fileName>')`: la app se reinicia y el producto ya no está.
+
+### [ ] 11. Paginación de historiales: backend (#13)
+- **Worktree:** `inv-pagination-api` · rama `feat/history-pagination-api`
+- **Archivos:** `backend/modules/inventory/movementRepository.js`, `backend/modules/inventory/inventoryService.js`, `backend/modules/sales/salesRepository.js`, `backend/modules/sales/salesService.js`, `test/pagination.test.mjs` (nuevo).
+- **Agente:** Antigravity · Neon · medio. Antes de fusionar: revisión de C6 con Claude Code · Sonnet · bajo (regla 9).
+- **Contrato que define:** C6. Solo añade funciones: no cambia ninguna existente, ni `findRecent` ni las de reportes.
 - **Tareas:**
-  - [ ] Validar el archivo elegido y hacer un backup de la BD actual antes de reemplazarla.
-  - [ ] Pedir confirmación, cerrar la conexión, restaurar y reiniciar.
-  - [ ] Permitir guardar una copia en otro disco.
-- **Verificación:** `npm test`; restaurar con una BD de prueba; un archivo corrupto se rechaza sin perder datos.
+  - [ ] Añadir `findPage({ limit, offset })` y `countAll()` en ambos repositories, con el orden estable de C6.
+  - [ ] Añadir `getMovementHistoryPage` y `getSalesPage`, que validan `limit` y `offset` con `toInteger`.
+- **Verificación:**
+  - `npm test` (`pagination.test.mjs`): con 120 movimientos, las páginas de 50, 50 y 20 no se solapan y `total` vale 120. Se rechaza `limit = 0` y también `limit = 201`. El total de ventas coincide con `getAllSales().length`.
+  - `npx eslint` sobre el perímetro sin problemas.
 
 ---
 
-## Ola 5 — Entrega (en paralelo)
+## Ola 5 — Interfaces de restauración y paginación (en paralelo)
 
-### [ ] 12. Empaquetado (#11, #15)
-- **Worktree:** `inv-packaging` · rama `chore/packaging`
-- **Archivos:** `electron-builder.yml`, `resources/`, `build/`.
-- **Agente:** OpenCode.
+### [ ] 12. Restaurar backups: UI
+- **Worktree:** `inv-restore-ui` · rama `feat/backup-restore-ui`
+- **Archivos:** `src/hooks/useBackup.js`, `src/pages/Backup.jsx`.
+- **Agente:** Antigravity · Helio · medio. Es UI, pero su confirmación es lo único que impide restaurar por error.
+- **Usa:** C5. **No edita** preload ni servicios.
 - **Tareas:**
-  - [ ] Excluir del instalador `AGENTS.md`, `CLAUDE.md`, `AUDIT.md`, `ROADMAP.md` y `test/`.
-  - [ ] Reemplazar el icono genérico (requiere que se entregue el icono).
-- **Verificación:** `npm run build:unpack` y revisar el contenido del paquete; `npm run build:win`.
+  - [ ] Mostrar la lista de backups (fecha y tamaño), con «Restaurar» en cada fila. Antes de restaurar, `window.confirm` avisa que se creará una copia de seguridad y que la app se reiniciará.
+  - [ ] Añadir los botones «Restaurar desde archivo…» y «Guardar copia en otro disco…».
+  - [ ] Quitar el aviso «Restaurar … no está disponible» (`Backup.jsx:115-118`). La lista se actualiza después de crear una copia.
+- **Verificación:**
+  - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
+  - Prueba manual con `npm run start`: crear una copia hace que aparezca en la lista. Restaurarla reinicia la app con los datos anteriores. Elegir un `.txt` renombrado a `.db` muestra el error sin cambiar nada. Exportar crea el archivo en la ruta elegida.
 
-### [ ] 13. Documentación (#14)
-- **Worktree:** `inv-docs` · rama `docs/sales-and-restore`
+### [ ] 13. Paginación de historiales: IPC y UI
+- **Worktree:** `inv-pagination-ui` · rama `feat/history-pagination-ui`
+- **Archivos:** `electron/preload.js`, `electron/ipc/inventory/movementHandlers.js`, `electron/ipc/sales/salesHandlers.js`, `src/services/movementService.js`, `src/services/salesService.js`, `src/hooks/useMovements.js`, `src/hooks/useSales.js`, `src/pages/Movements.jsx`, `src/pages/Sales.jsx`, `src/components/Pagination.jsx` (nuevo), `backend/modules/inventory/inventoryService.js`, `backend/modules/sales/salesService.js`, `backend/modules/inventory/movementRepository.js`, `backend/modules/sales/salesRepository.js`.
+- **Agente:** Claude Code · Sonnet · medio. Toca `preload.js`, que es la superficie de seguridad del renderer, y quita canales en tres capas.
+- **Usa:** C6. **No edita** `MovementHistoryTable.jsx` ni `SalesHistoryTable.jsx`: el Dashboard comparte la primera con su prop `movements` actual.
+- **Tareas:**
+  - [ ] Añadir los canales `inventory:movements:getPage` y `sales:getPage`. Quitar `getAll` de preload, de los handlers y de los servicios del renderer. Borrar `getMovementHistory`, `getAllSales` y sus `findAll` solo si `grep` confirma que no les queda ningún consumidor.
+  - [ ] Crear `Pagination.jsx`, que reciben ambos historiales. El contador de la cabecera muestra `total`, no `items.length`.
+  - [ ] Al anular la última venta de una página, volver a la página anterior.
+- **Verificación:**
+  - `grep -rn "movements.getAll\|sales.getAll" src electron` no devuelve nada; `npm test`.
+  - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
+  - Prueba manual con datos de prueba (bloque 5b): Movimientos muestra «160 movimientos» y 4 páginas de 50, y Ventas 60 en 2 páginas. El Dashboard sigue mostrando 10 últimos.
+
+---
+
+## Ola 6 — Documentación
+
+### [ ] 14. README, manual y AGENTS (#14)
+- **Worktree:** `inv-docs` · rama `docs/sales-restore-tests`
 - **Archivos:** `README.md`, `MANUAL_USUARIO.md`, `AGENTS.md`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] Documentar ventas, precios, costos y restauración.
-  - [ ] Añadir `npm test` a `AGENTS.md`.
-- **Verificación:** seguir el manual en la app y confirmar que cada paso existe.
+  - [ ] `README.md`: dominio `sales`, estructura real (`backend/shared`, `scripts/`, `test/`), rutas de datos en desarrollo y producción, y `npm test` / `npm run seed:dev`.
+  - [ ] `MANUAL_USUARIO.md`: ventas, precios y costos, anulación, reportes, restauración y copia en otro disco.
+  - [ ] `AGENTS.md`: añadir al mapa `backend/shared/`, `scripts/`, `test/` y `src/components/Pagination.jsx`. Confirmar que `npm test` y `npm run seed:dev` ya figuran (se añaden al fusionar los bloques 1 y 5b).
+- **Verificación:** `grep -n "npm test" README.md AGENTS.md` devuelve resultados. Seguir el manual paso a paso con `npm run start` y confirmar que cada botón y pantalla que nombra existen.
+
+---
+
+## Bloque sin ola (bloqueado hasta recibir el recurso)
+
+### [ ] 15. Icono propio (#15)
+- **Worktree:** `inv-icon` · rama `chore/app-icon`
+- **Archivos:** `build/icon.ico`, `build/icon.png`, `build/icon.icns`, `resources/icon.png`. Ningún otro bloque los toca, así que puede correr junto a cualquier ola.
+- **Agente:** OpenCode.
+- **Requiere:** un logo del consultorio (PNG de 1024×1024).
+- **Verificación:** `npm run build:win`; el instalador y el acceso directo muestran el icono nuevo.
+
+---
+
+## Ola 7 — Auditoría final
+
+### [ ] 16. Auditoría de seguridad e integridad
+- **Worktree:** `inv-final-audit` · rama `docs/final-audit`
+- **Archivos:** `AUDIT.md`. Es una auditoría de solo lectura: no corrige código. Cada hallazgo se convierte en un bloque nuevo de este roadmap.
+- **Agente:** Claude Code · Opus · medio.
+- **Tareas:**
+  - [ ] Revisar `git diff 44fef84..main` con estas preguntas:
+    - ¿Expone `preload.js` solo funciones explícitas?
+    - ¿Hay algún handler que acepte rutas del renderer?
+    - ¿Puede fallar la restauración a medio camino?
+    - ¿La rotación respeta el patrón de C4?
+    - ¿Las migraciones son transaccionales?
+    - ¿Llega algún decimal a la BD?
+  - [ ] Comprobar que los contratos C1–C7 se cumplen en el código final.
+  - [ ] Actualizar `AUDIT.md`: marcar como resueltos los puntos #2–#15 que corresponda y añadir los hallazgos nuevos.
+- **Verificación:** `npm test`; `npx eslint .` sin problemas; cada punto de `AUDIT.md` §3 está marcado como resuelto o tiene un bloque asignado.
 
 ---
 
 ## Cierre (en `main`)
 
-- [ ] `npm run lint` sin errores.
+- [ ] `npx eslint .` sin problemas.
 - [ ] `npm test` y `npm run build` correctos.
-- [ ] Instalador probado en Windows.
+- [ ] `npm run build:win`. Comprobaciones en Windows:
+  - [ ] Instalar, crear un producto y cerrar.
+  - [ ] Reinstalar encima y confirmar que el producto sigue.
+  - [ ] Restaurar un backup.
+  - [ ] Abrir la app dos veces y confirmar que hay una sola ventana.
 
-## Fuera de este roadmap
+## Decisiones pendientes (no son bloques)
 
-- **Ya corregido:** fecha en UTC (#1).
-- **Decisión pendiente:** las ventas antiguas guardadas después de las 19:00 pueden tener la fecha del día siguiente. Corregirlas modifica datos reales.
-- **Sin tarea:** exportar reportes (fuera de alcance), tabla `users` (futuro) y API sin consumidor (`system.ping`, `products.getById`, `movements.getByProduct`).
-- **Sin medir:** bundle del renderer de 744 kB (la auditoría no lo marca como problema).
+- **Ventas antiguas con fecha UTC** (#1): las registradas después de las 19:00, antes de `64941d9`, pueden tener la fecha del día siguiente. Corregirlas modifica datos reales. Hay que decidir si se corrigen y cómo.
+- **Decimales ya guardados:** las columnas `INTEGER` de SQLite guardan `1.5` como REAL. Antes de la Ola 2, ejecutar en solo lectura sobre la BD real:
+
+  ```sql
+  SELECT 'products', COUNT(*) FROM products
+    WHERE quantity <> CAST(quantity AS INTEGER) OR minimum_quantity <> CAST(minimum_quantity AS INTEGER)
+       OR cost_price <> CAST(cost_price AS INTEGER) OR sale_price <> CAST(sale_price AS INTEGER)
+  UNION ALL SELECT 'movements', COUNT(*) FROM movements WHERE quantity <> CAST(quantity AS INTEGER)
+  UNION ALL SELECT 'sale_items', COUNT(*) FROM sale_items
+    WHERE quantity <> CAST(quantity AS INTEGER) OR unit_price <> CAST(unit_price AS INTEGER)
+       OR unit_cost <> CAST(unit_cost AS INTEGER);
+  ```
+
+  Si alguna cuenta es mayor que 0, hace falta una migración v3. Sería un bloque nuevo de Claude Code · Opus sobre `database.js`.
+- **Retención de backups:** 30 por defecto (C4). Ajustar si la doctora prefiere otro número.
+- **Ventas con fecha futura:** hoy se aceptan. El bloque 4 solo valida el formato.
+
+## Fuera de alcance
+
+- Exportar reportes (`VENTAS_SPEC.md` §1), la tabla `users` y la API sin consumidor (`system.ping`, `products.getById`, `movements.getByProduct`).
+- `"type": "module"` en `package.json`: el aviso era de `postcss.config.js` (bloque 2), y el cambio rompería el preload con sandbox.
+- Bundle del renderer de 744 kB: no se ha medido ningún problema.
+
+## Notas sobre AGENTS.md
+
+Correcciones aplicadas en `main` el 2026-12-21, antes de la Ola 1:
+- Rutas de la BD y de los backups en desarrollo y en producción.
+- Los hooks llaman a `src/services/`, no a `window.api`.
+- Los iconos del instalador están en `build/`, y `resources/` solo tiene `icon.png`.
+- El mapa incluye ahora `out/` y los documentos del proyecto.
+
+Pendientes:
+- **Al fusionar el bloque 1:** sustituir la línea «Tests» (marcada como pendiente) por `npm test`.
+- **Al fusionar el bloque 5b:** añadir `npm run seed:dev`.
+- **Bloque 14:** añadir al mapa `backend/shared/`, `scripts/`, `test/` y `Pagination.jsx`.

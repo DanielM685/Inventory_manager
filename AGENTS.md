@@ -5,7 +5,9 @@
 - **UI:** React 19 + React DOM
 - **Estilos:** Tailwind CSS 3 (PostCSS + autoprefixer)
 - **Bundler:** electron-vite 5 (Vite 7 + `@vitejs/plugin-react`)
-- **Base de datos:** SQLite con `better-sqlite3` 13 → `data/consultorio.db`
+- **Base de datos:** SQLite con `better-sqlite3` 13
+  - Desarrollo: `data/consultorio.db` y backups en `backups/`, relativos al directorio de trabajo (`process.cwd()`). Cada worktree tiene su propia BD.
+  - Producción (app empaquetada): `userData/database/consultorio.db` y backups en `userData/backups/`.
 - **Empaquetado:** electron-builder 26 · **Lint/Formato:** ESLint 9 + Prettier 3
 
 ## Desarrollo
@@ -17,7 +19,7 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 
 - **Lint:** `npm run lint` · **Formato:** `npm run format` (reescribe todo el repo).
 - **Empaquetado adicional:** `npm run build:unpack`, `build:mac`, `build:linux`.
-- **Tests:** no hay script ni framework de pruebas.
+- **Tests:** no hay script ni framework de pruebas. *(Pendiente de la Ola 1 de `ROADMAP.md`: `npm test`. Pendiente del bloque 5b: `npm run seed:dev`. No existen todavía en `package.json`.)*
 
 ## Mapa de carpetas
 
@@ -34,12 +36,16 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 - `src/main.jsx`, `src/App.jsx` — entrada y shell de React.
 - `src/pages/` — vistas: Dashboard, Products, Movements, Sales, Backup.
 - `src/components/` — formularios, tablas y reportes.
-- `src/hooks/` — estado y llamadas a `window.api`.
-- `src/services/` — envoltorios de `window.api` para el renderer.
+- `src/hooks/` — estado de cada vista; llaman a `src/services/`, nunca a `window.api` directamente.
+- `src/services/` — envoltorios de `window.api`: son los únicos módulos del renderer que lo usan.
 - `src/navigation/` — rutas y barra de navegación.
 - `src/utils/` — utilidades compartidas del renderer (fechas).
 - `src/index.css` — Tailwind.
 
 ### Otros
 - `src/index.html`; configs: `electron.vite.config.mjs`, `tailwind.config.js`, `eslint.config.mjs`.
-- `resources/` (iconos), `data/` (SQLite local), `backups/`, `build/`, `dist/`.
+- `build/` — recursos de electron-builder (`buildResources`): iconos del instalador (`icon.ico`, `icon.icns`, `icon.png`) y `entitlements.mac.plist`.
+- `resources/` — solo `icon.png`.
+- `data/` (SQLite de desarrollo), `backups/` (backups de desarrollo).
+- `out/` (salida de electron-vite), `dist/` (salida de electron-builder).
+- Documentación: `README.md`, `PROYECT_SPEC.md`, `VENTAS_SPEC.md`, `MANUAL_USUARIO.md`, `AUDIT.md`, `ROADMAP.md`.
