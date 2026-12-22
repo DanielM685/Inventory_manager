@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 const emptyForm = {
   name: '',
@@ -9,6 +9,19 @@ const emptyForm = {
   sale_price: 0
 }
 
+function toFormState(initialProduct) {
+  return initialProduct
+    ? {
+        name: initialProduct.name,
+        category: initialProduct.category ?? '',
+        quantity: initialProduct.quantity,
+        minimum_quantity: initialProduct.minimum_quantity,
+        cost_price: initialProduct.cost_price,
+        sale_price: initialProduct.sale_price
+      }
+    : emptyForm
+}
+
 const labelClass = 'flex flex-col gap-1.5 text-xs font-medium text-slate-600'
 
 const inputClass =
@@ -16,22 +29,7 @@ const inputClass =
 
 function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
   const isEditing = Boolean(initialProduct)
-  const [form, setForm] = useState(emptyForm)
-
-  useEffect(() => {
-    setForm(
-      initialProduct
-        ? {
-            name: initialProduct.name,
-            category: initialProduct.category ?? '',
-            quantity: initialProduct.quantity,
-            minimum_quantity: initialProduct.minimum_quantity,
-            cost_price: initialProduct.cost_price,
-            sale_price: initialProduct.sale_price
-          }
-        : emptyForm
-    )
-  }, [initialProduct])
+  const [form, setForm] = useState(() => toFormState(initialProduct))
 
   function handleChange(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -145,6 +143,8 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
               <input
                 type="number"
                 min="0"
+                step="1"
+                inputMode="numeric"
                 value={form.quantity}
                 onChange={(e) => handleChange('quantity', e.target.value)}
                 className={inputClass}
@@ -158,6 +158,8 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
             <input
               type="number"
               min="0"
+              step="1"
+              inputMode="numeric"
               value={form.minimum_quantity}
               onChange={(e) => handleChange('minimum_quantity', e.target.value)}
               className={inputClass}
@@ -172,6 +174,8 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
             <input
               type="number"
               min="0"
+              step="1"
+              inputMode="numeric"
               value={form.cost_price}
               onChange={(e) => handleChange('cost_price', e.target.value)}
               className={inputClass}
@@ -184,6 +188,8 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
             <input
               type="number"
               min="0"
+              step="1"
+              inputMode="numeric"
               value={form.sale_price}
               onChange={(e) => handleChange('sale_price', e.target.value)}
               className={inputClass}

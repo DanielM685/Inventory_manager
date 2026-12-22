@@ -1,22 +1,26 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import * as productService from '../services/productService'
 
 export function useProducts() {
   const [products, setProducts] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
+  const requestIdRef = useRef(0)
 
   const load = useCallback(
     async (term) => {
       const effectiveTerm = term ?? searchTerm
+      const requestId = ++requestIdRef.current
       setLoading(true)
       setError(null)
       const result = effectiveTerm
         ? await productService.search(effectiveTerm)
         : await productService.getAll()
+
+      if (requestId !== requestIdRef.current) return
 
       if (result.success) {
         setProducts(result.data)
@@ -29,9 +33,22 @@ export function useProducts() {
   )
 
   useEffect(() => {
-    load('')
-    // Solo al montar: busquedas posteriores las dispara search().
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let active = true
+    const requestId = ++requestIdRef.current
+
+    productService.getAll().then((result) => {
+      if (!active || requestId !== requestIdRef.current) return
+      if (result.success) {
+        setProducts(result.data)
+      } else {
+        setError(result.message)
+      }
+      setLoading(false)
+    })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   const search = useCallback(
@@ -89,7 +106,9 @@ export function useProducts() {
       setSubmitting(false)
 
       if (result.success) {
-        setSuccessMessage(name ? `Producto "${name}" eliminado correctamente.` : 'Producto eliminado correctamente.')
+        setSuccessMessage(
+          name ? `Producto "${name}" eliminado correctamente.` : 'Producto eliminado correctamente.'
+        )
         await load()
         return true
       }
