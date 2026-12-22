@@ -19,7 +19,7 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 
 - **Lint:** `npm run lint` · **Formato:** `npm run format` (reescribe todo el repo).
 - **Empaquetado adicional:** `npm run build:unpack`, `build:mac`, `build:linux`.
-- **Tests:** no hay script ni framework de pruebas. *(Pendiente de la Ola 1 de `ROADMAP.md`: `npm test`. Pendiente del bloque 5b: `npm run seed:dev`. No existen todavía en `package.json`.)*
+- **Tests:** `npm test` (`node:test` con el Node de Electron mediante `scripts/electron-node.mjs`; pruebas en `test/**/*.test.mjs`). *(Pendiente del bloque 5b: `npm run seed:dev`.)*
 
 ## Mapa de carpetas
 

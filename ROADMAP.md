@@ -133,7 +133,7 @@ Ambos dominios importan desde aquí. Así se cumple `VENTAS_SPEC.md` §2.2: `sal
 
 ## Ola 1 — Fundación (en paralelo)
 
-### [ ] 1. Desacople de Electron, migraciones, proceso Main y banco de pruebas (#2, #3, #4, #12)
+### [x] 1. Desacople de Electron, migraciones, proceso Main y banco de pruebas (#2, #3, #4, #12)
 - **Worktree:** `inv-foundation` · rama `chore/foundation`
 - **Archivos:**
   - Existentes: `backend/database/database.js`, `backend/backup/backupService.js` (solo `configureBackupsDir`), `electron/main.js`, `package.json`.
@@ -141,21 +141,21 @@ Ambos dominios importan desde aquí. Así se cumple `VENTAS_SPEC.md` §2.2: `sal
 - **Agente:** Claude Code · Opus · alto.
 - **Contratos que define:** C1 y C2.
 - **Tareas:**
-  - [ ] **BD (C1):** quitar `import { app } from 'electron'` de `database.js`. Añadir `initDatabase(filePath)`, asignar la instancia solo tras migrar y exportar `runMigrations(db, list)`. Cada migración y su `user_version` van en una sola `db.transaction`. Rechazar una BD con `user_version` mayor que el esquema actual.
-  - [ ] **Backups (C1):** quitar el import de `electron` de `backupService.js` y añadir `configureBackupsDir(dir)`. No cambiar nada más: la rotación es del bloque 5.
-  - [ ] **Main:**
+  - [x] **BD (C1):** quitar `import { app } from 'electron'` de `database.js`. Añadir `initDatabase(filePath)`, asignar la instancia solo tras migrar y exportar `runMigrations(db, list)`. Cada migración y su `user_version` van en una sola `db.transaction`. Rechazar una BD con `user_version` mayor que el esquema actual.
+  - [x] **Backups (C1):** quitar el import de `electron` de `backupService.js` y añadir `configureBackupsDir(dir)`. No cambiar nada más: la rotación es del bloque 5.
+  - [x] **Main:**
     - Calcular las rutas actuales y llamar a `initDatabase` y `configureBackupsDir`.
     - Si la BD falla: `dialog.showErrorBox`, sin backup automático ni ventana, y después `app.quit()`.
     - Llamar a `app.requestSingleInstanceLock()`. Con `second-instance`, restaurar y enfocar la ventana.
     - `setWindowOpenHandler` abre solo URLs `https:` (validadas con `new URL`).
     - Bloquear `will-navigate` hacia orígenes distintos del de la app.
-  - [ ] **Validación (C2):** crear `backend/shared/validation.js`. Todavía no se usa en los servicios: lo adoptan los bloques 3 y 4.
-  - [ ] **Banco de pruebas:**
+  - [x] **Validación (C2):** crear `backend/shared/validation.js`. Todavía no se usa en los servicios: lo adoptan los bloques 3 y 4.
+  - [x] **Banco de pruebas:**
     - `scripts/electron-node.mjs` lanza el binario de Electron (`import electronPath from 'electron'`) con `ELECTRON_RUN_AS_NODE=1` y `--disable-warning=MODULE_TYPELESS_PACKAGE_JSON`, y le pasa los argumentos.
     - Script `"test": "node scripts/electron-node.mjs --test \"test/**/*.test.mjs\""`. Las pruebas nuevas se descubren sin editar `package.json`.
     - `test/helpers/tempDb.mjs` crea una BD con `initDatabase` en `os.tmpdir()` y la borra al terminar. Las pruebas nunca tocan `data/`.
     - `scripts/electron-node.mjs` es genérico: el bloque 5b lo reutiliza para `seed:dev` sin modificarlo.
-  - [ ] **No** añadir `"type": "module"`: el preload con `sandbox: true` debe seguir siendo CJS y `main` apunta a `out/main/index.js`.
+  - [x] **No** añadir `"type": "module"`: el preload con `sandbox: true` debe seguir siendo CJS y `main` apunta a `out/main/index.js`.
 - **Verificación:**
   - `npm test`: pasan las pruebas de BD desde cero hasta la v2, de v1 a v2, de una migración inyectada que falla (`user_version` no avanza y no quedan tablas parciales), de la versión futura rechazada y de `toInteger`/`isIsoDate`.
   - `grep -rn "from 'electron'" backend/` no devuelve nada.
@@ -164,13 +164,13 @@ Ambos dominios importan desde aquí. Así se cumple `VENTAS_SPEC.md` §2.2: `sal
   - Con `printf basura > data/consultorio.db && npm run start`, aparece el diálogo de error, la app se cierra y el archivo no cambia.
 - **Al fusionar (en `main`):** en `AGENTS.md`, cambiar la línea «Tests» (hoy marcada como pendiente de la Ola 1) por `npm test`, para que las olas siguientes lo conozcan.
 
-### [ ] 2. Configuración de build y empaquetado (#11, aviso de build)
+### [x] 2. Configuración de build y empaquetado (#11, aviso de build)
 - **Worktree:** `inv-packaging` · rama `chore/packaging`
 - **Archivos:** `electron-builder.yml`, `postcss.config.js` → `postcss.config.mjs` (renombrar).
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] Excluir del instalador `AGENTS.md`, `CLAUDE.md`, `AUDIT.md`, `ROADMAP.md`, `test/**`, `scripts/**`, `.gitattributes`, `.editorconfig`, `postcss.config.*` y `tailwind.config.*`.
-  - [ ] Renombrar `postcss.config.js` a `.mjs` sin cambiar su contenido. Esto elimina el aviso `MODULE_TYPELESS_PACKAGE_JSON`.
+  - [x] Excluir del instalador `AGENTS.md`, `CLAUDE.md`, `AUDIT.md`, `ROADMAP.md`, `test/**`, `scripts/**`, `.gitattributes`, `.editorconfig`, `postcss.config.*` y `tailwind.config.*`.
+  - [x] Renombrar `postcss.config.js` a `.mjs` sin cambiar su contenido. Esto elimina el aviso `MODULE_TYPELESS_PACKAGE_JSON`.
 - **Verificación:**
   - `npm run build 2>&1 | grep -c MODULE_TYPELESS` → `0`.
   - `grep -l "bg-slate-100" out/renderer/assets/*.css` encuentra el CSS, así que Tailwind sigue activo.
@@ -491,6 +491,6 @@ Correcciones aplicadas en `main` el 2026-12-21, antes de la Ola 1:
 - El mapa incluye ahora `out/` y los documentos del proyecto.
 
 Pendientes:
-- **Al fusionar el bloque 1:** sustituir la línea «Tests» (marcada como pendiente) por `npm test`.
+- [x] **Al fusionar el bloque 1:** sustituir la línea «Tests» (marcada como pendiente) por `npm test`. Hecho el 2026-12-21.
 - **Al fusionar el bloque 5b:** añadir `npm run seed:dev`.
 - **Bloque 14:** añadir al mapa `backend/shared/`, `scripts/`, `test/` y `Pagination.jsx`.
