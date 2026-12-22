@@ -262,67 +262,72 @@ Ningún bloque de esta ola cambia `electron/`, `backend/` ni `src/services/`. To
 
 **Prueba manual común:** dentro del worktree, `npm run seed:dev && npm run dev`.
 
-### [ ] 6. Productos (#7)
+### [x] 6. Productos (#7)
 - **Worktree:** `inv-ui-products` · rama `fix/ui-products`
 - **Archivos:** `src/hooks/useProducts.js`, `src/components/ProductForm.jsx`, `src/pages/Products.jsx`.
 - **Agente:** Antigravity · Helio · medio. No va a OpenCode porque arregla una condición de carrera en un hook que usan otras dos vistas.
 - **Contrato:** C7. Mantener exacta la forma de `useProducts()`, porque la usan Movimientos y Ventas.
 - **Tareas:**
-  - [ ] Descartar respuestas de búsqueda antiguas con un contador en `useRef`: solo se aplica la respuesta de la última petición.
-  - [ ] Carga inicial según C7.
-  - [ ] `ProductForm`: quitar el `useEffect` que copia `initialProduct` al estado. Inicializar el estado una vez y, en `Products.jsx`, montar el formulario con `key={editingProduct?.id ?? 'nuevo'}`.
-  - [ ] Campos numéricos con `step="1"`, `min="0"` e `inputMode="numeric"`.
-  - [ ] Formatear con Prettier los 3 archivos.
+  - [x] Descartar respuestas de búsqueda antiguas con un contador en `useRef`: solo se aplica la respuesta de la última petición.
+  - [x] Carga inicial según C7.
+  - [x] `ProductForm`: quitar el `useEffect` que copia `initialProduct` al estado. Inicializar el estado una vez y, en `Products.jsx`, montar el formulario con `key={editingProduct?.id ?? 'nuevo'}`.
+  - [x] Campos numéricos con `step="1"`, `min="0"` e `inputMode="numeric"`.
+  - [x] Formatear con Prettier los 3 archivos.
 - **Verificación:**
   - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
   - Prueba manual: editar el producto A y luego el B muestra los datos de B. Crear, editar y eliminar funciona. Un producto con movimientos muestra el error de bloqueo.
   - Revisar en el código que una búsqueda antigua no puede sobrescribir la nueva.
 
-### [ ] 7. Movimientos (#6)
+### [x] 7. Movimientos (#6)
 - **Worktree:** `inv-ui-movements` · rama `fix/ui-movements`
 - **Archivos:** `src/pages/Movements.jsx`, `src/hooks/useMovements.js`, `src/components/MovementForm.jsx`, `package.json`, `package-lock.json`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] Leer `error` y `loading` de `useProducts()` (C7). Mostrar el error de carga o «Cargando…» **antes** del mensaje «No hay productos».
-  - [ ] Carga inicial de `useMovements` según C7.
-  - [ ] `MovementForm`: cantidad con `step="1"`, `min="1"` e `inputMode="numeric"`. Quitar `PropTypes`, porque es el único archivo que lo usa.
-  - [ ] Ejecutar `npm uninstall prop-types`.
-  - [ ] Formatear con Prettier los 3 archivos `.jsx`/`.js`.
+  - [x] Leer `error` y `loading` de `useProducts()` (C7). Mostrar el error de carga o «Cargando…» **antes** del mensaje «No hay productos».
+  - [x] Carga inicial de `useMovements` según C7.
+  - [x] `MovementForm`: cantidad con `step="1"`, `min="1"` e `inputMode="numeric"`. Quitar `PropTypes`, porque es el único archivo que lo usa.
+  - [x] Ejecutar `npm uninstall prop-types`.
+  - [x] Formatear con Prettier los 3 archivos `.jsx`/`.js`.
 - **Verificación:**
   - `npx eslint` sobre el perímetro sin problemas; `npm ls prop-types` vacío; `npm run build`.
   - Prueba manual: una entrada de 5 suma al stock. Una salida mayor que el stock muestra el error del backend.
   - Revisar en el código el orden de las ramas error → cargando → vacío.
 
-### [ ] 8. Ventas (#5, #6)
+### [x] 8. Ventas (#5, #6)
 - **Worktree:** `inv-ui-sales` · rama `fix/ui-sales`
 - **Archivos:** `src/pages/Sales.jsx`, `src/hooks/useSales.js`, `src/hooks/useSalesReports.js`, `src/components/SaleForm.jsx`, `src/components/SalesHistoryTable.jsx`, `src/components/SalesReports.jsx`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] Mostrar `reports.error`, junto a los reportes, y el error y la carga de productos (C7).
-  - [ ] Carga inicial de `useSales` y `useSalesReports` según C7.
-  - [ ] Escapar las comillas en `Sales.jsx:65`.
-  - [ ] Campos de cantidad y precio en `SaleForm` solo enteros (`step="1"`, `inputMode="numeric"`).
-  - [ ] Formatear con Prettier los 6 archivos.
+  - [x] Mostrar `reports.error`, junto a los reportes, y el error y la carga de productos (C7).
+  - [x] Carga inicial de `useSales` y `useSalesReports` según C7.
+  - [x] Escapar las comillas en `Sales.jsx:65`.
+  - [x] Campos de cantidad y precio en `SaleForm` solo enteros (`step="1"`, `inputMode="numeric"`).
+  - [x] Formatear con Prettier los 6 archivos.
 - **Verificación:**
   - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
   - Prueba manual: una venta de 2 líneas descuenta stock. Al anularla, el stock se restaura.
   - En reportes, poner `Desde` después de `Hasta` muestra el error del bloque 4. Cambiar la métrica reordena el top.
 
-### [ ] 9. Dashboard y navegación
+### [x] 9. Dashboard y navegación
 - **Worktree:** `inv-ui-dashboard` · rama `fix/ui-dashboard`
 - **Archivos:** `src/pages/Dashboard.jsx`, `src/hooks/useDashboard.js`, `src/components/LowStockTable.jsx`, `src/navigation/AppNavigator.jsx`.
 - **Agente:** OpenCode.
 - **Usa:** C3, solo lectura. **No edita** `MovementHistoryTable.jsx`.
 - **Tareas:**
-  - [ ] Carga inicial según C7. Conservar el primer mensaje de error en lugar de sobrescribirlo con el siguiente.
-  - [ ] Cambiar la etiqueta a «Movimientos (últimos 7 días)», según C3. Renombrar también la clave de `CARD_CONFIG`.
-  - [ ] Escapar las comillas en `Dashboard.jsx:134`.
-  - [ ] Formatear con Prettier los 4 archivos.
+  - [x] Carga inicial según C7. Conservar el primer mensaje de error en lugar de sobrescribirlo con el siguiente.
+  - [x] Cambiar la etiqueta a «Movimientos (últimos 7 días)», según C3. Renombrar también la clave de `CARD_CONFIG`.
+  - [x] Escapar las comillas en `Dashboard.jsx:134`.
+  - [x] Formatear con Prettier los 4 archivos.
 - **Verificación:**
   - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
   - Prueba manual: con los datos de prueba, la tarjeta muestra más de 10 movimientos y la tabla muestra exactamente 10. Hay 3 productos con stock bajo.
 
-**Al cerrar la Ola 3 (en `main`):** `npx eslint .` → **0 problemas**.
+**Al cerrar la Ola 3 (en `main`):** `npx eslint .` → **0 problemas**. Hecho el 2026-12-21: 78 pruebas pasan y `npm run build` es correcto.
+
+Notas del cierre:
+- Las pruebas manuales en la app se sustituyeron por revisión de código del coordinador; queda pendiente recorrerlas en la app (`npm run seed:dev && npm run dev`).
+- Bloque 7: `prop-types` ya no es dependencia directa, pero `npm ls prop-types` lo sigue mostrando como dependencia transitiva de `eslint-plugin-react`.
+- Bloques 7 y 8: «Cargando productos…» solo se muestra en la carga inicial (`productsLoading && products.length === 0`), para que el refresco tras cada operación no desmonte los formularios.
 
 ---
 
