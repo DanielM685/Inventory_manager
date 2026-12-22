@@ -29,7 +29,12 @@ const api = {
     getRecentMovements: () => ipcRenderer.invoke('inventory:dashboard:getRecentMovements')
   },
   backup: {
-    createManual: () => ipcRenderer.invoke('backup:createManual')
+    createManual: () => ipcRenderer.invoke('backup:createManual'),
+    list: () => ipcRenderer.invoke('backup:list'),
+    // Solo el nombre del backup (C5): nunca una ruta.
+    restore: (fileName) => ipcRenderer.invoke('backup:restore', fileName),
+    restoreFromFile: () => ipcRenderer.invoke('backup:restoreFromFile'),
+    exportCopy: () => ipcRenderer.invoke('backup:exportCopy')
   },
   sales: {
     create: (payload) => ipcRenderer.invoke('sales:create', payload),
