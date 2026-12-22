@@ -459,20 +459,8 @@ Ningún bloque de esta ola cambia `electron/`, `backend/` ni `src/services/`. To
 
 ## Decisiones pendientes (no son bloques)
 
-- **Ventas antiguas con fecha UTC** (#1): las registradas después de las 19:00, antes de `64941d9`, pueden tener la fecha del día siguiente. Corregirlas modifica datos reales. Hay que decidir si se corrigen y cómo.
-- **Decimales ya guardados:** las columnas `INTEGER` de SQLite guardan `1.5` como REAL. Antes de la Ola 2, ejecutar en solo lectura sobre la BD real:
-
-  ```sql
-  SELECT 'products', COUNT(*) FROM products
-    WHERE quantity <> CAST(quantity AS INTEGER) OR minimum_quantity <> CAST(minimum_quantity AS INTEGER)
-       OR cost_price <> CAST(cost_price AS INTEGER) OR sale_price <> CAST(sale_price AS INTEGER)
-  UNION ALL SELECT 'movements', COUNT(*) FROM movements WHERE quantity <> CAST(quantity AS INTEGER)
-  UNION ALL SELECT 'sale_items', COUNT(*) FROM sale_items
-    WHERE quantity <> CAST(quantity AS INTEGER) OR unit_price <> CAST(unit_price AS INTEGER)
-       OR unit_cost <> CAST(unit_cost AS INTEGER);
-  ```
-
-  Si alguna cuenta es mayor que 0, hace falta una migración v3. Sería un bloque nuevo de Claude Code · Opus sobre `database.js`.
+- [x] **Ventas antiguas con fecha UTC** (#1): no aplica. Cerrada el 2026-12-21: no hay datos reales de la doctora, solo BDs simuladas, así que no hay ventas antiguas que corregir.
+- [x] **Decimales ya guardados:** no aplica. Cerrada el 2026-12-21: no hay BD real sobre la que ejecutar la consulta en solo lectura, y desde la Ola 2 los servicios solo aceptan enteros (`toInteger`, C2). No hace falta una migración v3. Si una BD simulada tiene decimales, se borra y se regenera con `npm run seed:dev`.
 - **Retención de backups:** 30 por defecto (C4). Ajustar si la doctora prefiere otro número.
 - **Ventas con fecha futura:** hoy se aceptan. El bloque 4 solo valida el formato.
 
