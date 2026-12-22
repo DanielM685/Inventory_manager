@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import Database from 'better-sqlite3'
+import { closeDatabase } from '../backend/database/database.js'
 import {
   BACKUP_RETENTION_COUNT,
   configureBackupsDir,
@@ -66,6 +68,62 @@ describe('backups (C4)', () => {
     } finally {
       globalThis.Date = RealDate
     }
+  })
+
+  it('dos backups lanzados a la vez en el mismo segundo crean archivos distintos (N4)', async () => {
+    const RealDate = Date
+    const fixed = new RealDate(2026, 0, 2, 3, 4, 5)
+    globalThis.Date = class extends RealDate {
+      constructor(...args) {
+        if (args.length === 0) super(fixed.getTime())
+        else super(...args)
+      }
+    }
+    let results
+    try {
+      results = await Promise.all([createManualBackup(), createManualBackup()])
+    } finally {
+      globalThis.Date = RealDate
+    }
+
+    assert.deepEqual(
+      results.map((result) => result.fileName),
+      ['backup_2026-01-02_030405.db', 'backup_2026-01-02_030405-2.db']
+    )
+    for (const { path } of results) {
+      const copy = new Database(path, { readonly: true, fileMustExist: true })
+      try {
+        assert.equal(copy.pragma('integrity_check', { simple: true }), 'ok')
+      } finally {
+        copy.close()
+      }
+    }
+    assert.equal(listBackups().length, 2)
+  })
+
+  it('el nombre se reserva antes de copiar: nunca sobrescribe un archivo existente', async () => {
+    const RealDate = Date
+    const fixed = new RealDate(2026, 0, 2, 3, 4, 5)
+    globalThis.Date = class extends RealDate {
+      constructor(...args) {
+        if (args.length === 0) super(fixed.getTime())
+        else super(...args)
+      }
+    }
+    writeFileSync(join(backupsDir, 'backup_2026-01-02_030405.db'), 'previo')
+    try {
+      const result = await createManualBackup()
+      assert.equal(result.fileName, 'backup_2026-01-02_030405-2.db')
+    } finally {
+      globalThis.Date = RealDate
+    }
+    assert.equal(readFileSync(join(backupsDir, 'backup_2026-01-02_030405.db'), 'utf8'), 'previo')
+  })
+
+  it('si la copia falla, no deja el archivo reservado', async () => {
+    closeDatabase()
+    await assert.rejects(() => createManualBackup(), /no esta inicializada/)
+    assert.deepEqual(readdirSync(backupsDir), [])
   })
 
   it('con 32 backups quedan los 30 más recientes', async () => {

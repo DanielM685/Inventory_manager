@@ -24,6 +24,22 @@ function scheduleRelaunch() {
   }, RELAUNCH_DELAY_MS)
 }
 
+// Ejecuta una restauracion y programa el reinicio si termina bien y tambien si falla
+// dejando la app sin BD (backupService marca ese error con `relaunchRequired`). En
+// ese caso el error se relanza igual, para que el renderer muestre su mensaje.
+async function restoreAndRelaunch(restore) {
+  try {
+    const result = await restore()
+    scheduleRelaunch()
+    return result
+  } catch (error) {
+    if (error?.relaunchRequired === true) {
+      scheduleRelaunch()
+    }
+    throw error
+  }
+}
+
 // Como handleResult, pero pasa a `fn` la ventana que hizo la llamada, para que los
 // dialogos sean modales sobre ella.
 function handleWithWindow(fn) {
@@ -55,9 +71,7 @@ async function restoreFromFile(window) {
     return { canceled: true }
   }
 
-  const result = await backupService.restoreFromExternalFile(filePaths[0])
-  scheduleRelaunch()
-  return result
+  return restoreAndRelaunch(() => backupService.restoreFromExternalFile(filePaths[0]))
 }
 
 async function exportCopy(window) {
@@ -86,11 +100,7 @@ export function registerBackupHandlers() {
 
   ipcMain.handle(
     'backup:restore',
-    handleResult(async (fileName) => {
-      const result = await backupService.restoreBackup(fileName)
-      scheduleRelaunch()
-      return result
-    })
+    handleResult((fileName) => restoreAndRelaunch(() => backupService.restoreBackup(fileName)))
   )
 
   ipcMain.handle('backup:restoreFromFile', handleWithWindow(restoreFromFile))

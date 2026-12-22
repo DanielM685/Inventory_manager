@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import fs, { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import {
   CURRENT_SCHEMA_VERSION,
   getDatabase,
+  getDatabasePath,
   initDatabase,
   migrations,
   runMigrations
@@ -173,9 +175,94 @@ describe('restauración y exportación (C5)', () => {
     assert.equal(result.restored, true)
     assert.equal(existsSync(sourcePath), true)
 
+    // La copia ya se migro durante la validacion: el archivo restaurado esta en v2.
+    const restored = new Database(tmp.filePath, { readonly: true, fileMustExist: true })
+    try {
+      assert.equal(restored.pragma('user_version', { simple: true }), CURRENT_SCHEMA_VERSION)
+      assert.equal(restored.pragma('journal_mode', { simple: true }), 'delete')
+    } finally {
+      restored.close()
+    }
+
     initDatabase(tmp.filePath)
     assert.equal(getDatabase().pragma('user_version', { simple: true }), CURRENT_SCHEMA_VERSION)
     assert.deepEqual(productNames(getDatabase()), ['Gasas'])
+    const columns = getDatabase()
+      .prepare('PRAGMA table_info(products)')
+      .all()
+      .map((column) => column.name)
+    assert.equal(columns.includes('sale_price'), true)
+  })
+
+  // N1: archivos que pasan integrity_check y tienen los nombres de tabla esperados,
+  // pero que harian fallar el arranque o la app. Se rechazan sin tocar la BD en uso.
+  describe('validación de esquema y datos (N1)', () => {
+    const v1Only = migrations.filter((migration) => migration.version === 1)
+
+    async function assertRejectedAndIntact(sourcePath, message) {
+      insertProduct(getDatabase(), 'Guantes')
+      const original = readFileSync(sourcePath)
+
+      await assert.rejects(() => restoreFromExternalFile(sourcePath), {
+        name: 'ValidationError',
+        ...(message ? { message } : {})
+      })
+
+      assert.deepEqual(productNames(getDatabase()), ['Guantes'])
+      assert.equal(getDatabasePath(), tmp.filePath)
+      // Ni backup de seguridad ni cambios en el origen ni temporales.
+      assert.deepEqual(listBackups(), [])
+      assert.deepEqual(readFileSync(sourcePath), original)
+      assertNoTempFilesInDbDir()
+    }
+
+    it('rechaza una v1 que ya tiene products.cost_price', async () => {
+      const sourcePath = join(outsideTmp.dir, 'v1-con-cost-price.db')
+      buildDatabaseFile(sourcePath, {
+        list: v1Only,
+        setup: (db) => db.exec('ALTER TABLE products ADD COLUMN cost_price INTEGER')
+      })
+      await assertRejectedAndIntact(sourcePath, /no es una base de datos válida/)
+    })
+
+    it('rechaza una v1 que ya tiene una tabla sales', async () => {
+      const sourcePath = join(outsideTmp.dir, 'v1-con-sales.db')
+      buildDatabaseFile(sourcePath, {
+        list: v1Only,
+        setup: (db) => db.exec('CREATE TABLE sales (id INTEGER PRIMARY KEY)')
+      })
+      await assertRejectedAndIntact(sourcePath, /no es una base de datos válida/)
+    })
+
+    it('rechaza una v2 sin la columna products.sale_price', async () => {
+      const sourcePath = join(outsideTmp.dir, 'v2-sin-sale-price.db')
+      buildDatabaseFile(sourcePath, {
+        setup: (db) => db.exec('ALTER TABLE products DROP COLUMN sale_price')
+      })
+      await assertRejectedAndIntact(sourcePath, /no es una base de datos válida/)
+    })
+
+    it('rechaza una v2 con una tabla de columnas distintas', async () => {
+      const sourcePath = join(outsideTmp.dir, 'v2-sales-ajena.db')
+      buildDatabaseFile(sourcePath, {
+        setup: (db) => db.exec('ALTER TABLE sales ADD COLUMN notas TEXT')
+      })
+      await assertRejectedAndIntact(sourcePath, /no es una base de datos válida/)
+    })
+
+    it('rechaza una BD con filas huérfanas en sale_items', async () => {
+      const sourcePath = join(outsideTmp.dir, 'v2-huerfanos.db')
+      buildDatabaseFile(sourcePath, {
+        setup: (db) => {
+          db.pragma('foreign_keys = OFF')
+          db.prepare(
+            `INSERT INTO sale_items (sale_id, product_id, quantity, unit_price, unit_cost)
+             VALUES (999, 999, 1, 100, 50)`
+          ).run()
+        }
+      })
+      await assertRejectedAndIntact(sourcePath, /referencias rotas/)
+    })
   })
 
   for (const fileName of [
@@ -260,6 +347,98 @@ describe('restauración y exportación (C5)', () => {
       assertNoTempFilesInDbDir()
     }
   )
+
+  it('si fallan el reemplazo y la reapertura, avisa con un ValidationError que pide reiniciar (N2)', async () => {
+    insertProduct(getDatabase(), 'Guantes')
+    const { fileName } = await createManualBackup()
+    insertProduct(getDatabase(), 'Jeringas')
+
+    // Simula un bloqueo del archivo (antivirus, visor de SQLite): el rename falla y,
+    // desde ese momento, initDatabase tambien (su mkdirSync lanza EPERM).
+    const realRenameSync = fs.renameSync
+    const realMkdirSync = fs.mkdirSync
+    const eperm = (syscall) =>
+      Object.assign(new Error(`EPERM: operation not permitted, ${syscall}`), { code: 'EPERM' })
+    fs.renameSync = () => {
+      fs.mkdirSync = () => {
+        throw eperm('mkdir')
+      }
+      syncBuiltinESMExports()
+      throw eperm('rename')
+    }
+    syncBuiltinESMExports()
+
+    let failure
+    try {
+      await assert.rejects(
+        () => restoreBackup(fileName),
+        (error) => {
+          failure = error
+          return true
+        }
+      )
+    } finally {
+      fs.renameSync = realRenameSync
+      fs.mkdirSync = realMkdirSync
+      syncBuiltinESMExports()
+    }
+
+    assert.equal(failure.name, 'ValidationError')
+    assert.match(failure.message, /se reiniciará/)
+    assert.match(failure.message, /no se modificaron/)
+    assert.equal(failure.relaunchRequired, true)
+    // La app queda sin BD (el handler IPC la reinicia), pero el archivo no cambio.
+    assert.throws(() => getDatabase(), /no esta inicializada/)
+    assert.deepEqual(readProductNames(tmp.filePath), ['Guantes', 'Jeringas'])
+    assertNoTempFilesInDbDir()
+
+    // Tras el "reinicio" la BD abre con sus datos.
+    initDatabase(tmp.filePath)
+    assert.deepEqual(productNames(getDatabase()), ['Guantes', 'Jeringas'])
+  })
+
+  it('un fallo de restauración que reabre bien la BD no pide reiniciar', async () => {
+    const fileName = 'backup_2020-01-01_120000.db'
+    writeFileSync(join(backupsDir, fileName), randomBytes(1024))
+    await assert.rejects(
+      () => restoreBackup(fileName),
+      (error) => error.name === 'ValidationError' && error.relaunchRequired === undefined
+    )
+  })
+
+  it('la restauración espera a que termine un backup en curso (N4)', async () => {
+    insertProduct(getDatabase(), 'Guantes')
+    const { fileName } = await createManualBackup()
+    insertProduct(getDatabase(), 'Jeringas')
+
+    const order = []
+    const backup = createManualBackup().then((result) => {
+      order.push('backup')
+      return result
+    })
+    const restore = restoreBackup(fileName).then((result) => {
+      order.push('restore')
+      return result
+    })
+    const [backupResult, restoreResult] = await Promise.all([backup, restore])
+
+    assert.deepEqual(order, ['backup', 'restore'])
+    assert.notEqual(backupResult.fileName, restoreResult.safetyBackup.fileName)
+    // El backup concurrente termino completo: no lo aborto el cierre de la BD.
+    assert.deepEqual(readProductNames(backupResult.path), ['Guantes', 'Jeringas'])
+    assert.deepEqual(readProductNames(restoreResult.safetyBackup.path), ['Guantes', 'Jeringas'])
+  })
+
+  it('una exportación lanzada durante una restauración espera a que termine (N4)', async () => {
+    const { fileName } = await createManualBackup()
+    const restore = restoreBackup(fileName)
+    const exported = exportDatabaseCopy(join(outsideTmp.dir, 'copia.db'))
+
+    assert.equal((await restore).restored, true)
+    // Corre despues del cierre de la BD: falla limpio en vez de copiar a medias.
+    await assert.rejects(() => exported, /no esta inicializada/)
+    assert.equal(existsSync(join(outsideTmp.dir, 'copia.db')), false)
+  })
 
   it('exporta una copia consistente al destino elegido', async () => {
     insertProduct(getDatabase(), 'Guantes')
