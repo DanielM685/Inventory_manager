@@ -5,15 +5,12 @@ const typeLabel = { ENTRY: 'Entrada', EXIT: 'Salida' }
 
 export function useMovements() {
   const [movements, setMovements] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
 
-  const loadHistory = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    const result = await movementService.getAll()
+  const applyResult = useCallback((result) => {
     if (result.success) {
       setMovements(result.data)
     } else {
@@ -22,9 +19,22 @@ export function useMovements() {
     setLoading(false)
   }, [])
 
+  const loadHistory = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    return movementService.getAll().then(applyResult)
+  }, [applyResult])
+
   useEffect(() => {
-    loadHistory()
-  }, [loadHistory])
+    let active = true
+    movementService.getAll().then((result) => {
+      if (!active) return
+      applyResult(result)
+    })
+    return () => {
+      active = false
+    }
+  }, [applyResult])
 
   const registerEntry = useCallback(
     async (productId, quantity) => {
