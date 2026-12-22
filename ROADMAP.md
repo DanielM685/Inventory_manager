@@ -334,22 +334,22 @@ Notas del cierre:
 
 ## Ola 4 — Backends de restauración y paginación (en paralelo)
 
-### [ ] 10. Restaurar y exportar backups: backend e IPC (#9, parte 2)
+### [x] 10. Restaurar y exportar backups: backend e IPC (#9, parte 2)
 - **Worktree:** `inv-restore-api` · rama `feat/backup-restore-api`
 - **Archivos:** `backend/backup/backupService.js`, `electron/ipc/backupHandlers.js`, `electron/preload.js`, `src/services/backupService.js`, `test/restore.test.mjs` (nuevo).
 - **Agente:** Claude Code · Opus · alto. Lo amerita: es la única operación que reemplaza el archivo de la BD, recibe rutas desde la UI y tiene que poder volver atrás si falla.
 - **Contrato que define:** C5. **Usa:** C1 y C4.
 - **Tareas:**
-  - [ ] **Validar sobre una copia temporal** en la carpeta de la BD, nunca sobre el archivo original. La copia debe pasar `PRAGMA integrity_check = 'ok'`, tener `1 ≤ user_version ≤ CURRENT_SCHEMA_VERSION` y contener las tablas `products`, `movements`, `sales` y `sale_items`, según su versión.
-  - [ ] **Orden de la restauración:**
+  - [x] **Validar sobre una copia temporal** en la carpeta de la BD, nunca sobre el archivo original. La copia debe pasar `PRAGMA integrity_check = 'ok'`, tener `1 ≤ user_version ≤ CURRENT_SCHEMA_VERSION` y contener las tablas `products`, `movements`, `sales` y `sale_items`, según su versión.
+  - [x] **Orden de la restauración:**
     1. Backup de seguridad con `createManualBackup`.
     2. `wal_checkpoint(TRUNCATE)` y `closeDatabase()`.
     3. Renombrar la copia validada sobre la ruta de la BD y borrar los `-wal` y `-shm` que queden.
     4. `app.relaunch()` y `app.exit(0)` desde el handler.
 
     Si algo falla antes del paso 4, reabrir la BD original con `initDatabase`.
-  - [ ] Implementar `restoreFromFile()` y `exportCopy()` con `dialog` en el handler. Restringir `fileName` según C5.
-  - [ ] Añadir `list`, `restore`, `restoreFromFile` y `exportCopy` a `preload.js` y a `src/services/backupService.js`, como funciones explícitas y sin `invoke` genérico.
+  - [x] Implementar `restoreFromFile()` y `exportCopy()` con `dialog` en el handler. Restringir `fileName` según C5.
+  - [x] Añadir `list`, `restore`, `restoreFromFile` y `exportCopy` a `preload.js` y a `src/services/backupService.js`, como funciones explícitas y sin `invoke` genérico.
 - **Verificación:**
   - `npm test` (`restore.test.mjs`):
     - Una copia válida reemplaza los datos.
@@ -363,17 +363,24 @@ Notas del cierre:
     2. Crear un producto.
     3. `await window.api.backup.restore('<fileName>')`: la app se reinicia y el producto ya no está.
 
-### [ ] 11. Paginación de historiales: backend (#13)
+### [x] 11. Paginación de historiales: backend (#13)
 - **Worktree:** `inv-pagination-api` · rama `feat/history-pagination-api`
 - **Archivos:** `backend/modules/inventory/movementRepository.js`, `backend/modules/inventory/inventoryService.js`, `backend/modules/sales/salesRepository.js`, `backend/modules/sales/salesService.js`, `test/pagination.test.mjs` (nuevo).
 - **Agente:** Antigravity · Neon · medio. Antes de fusionar: revisión de C6 con Claude Code · Sonnet · bajo (regla 9).
 - **Contrato que define:** C6. Solo añade funciones: no cambia ninguna existente, ni `findRecent` ni las de reportes.
 - **Tareas:**
-  - [ ] Añadir `findPage({ limit, offset })` y `countAll()` en ambos repositories, con el orden estable de C6.
-  - [ ] Añadir `getMovementHistoryPage` y `getSalesPage`, que validan `limit` y `offset` con `toInteger`.
+  - [x] Añadir `findPage({ limit, offset })` y `countAll()` en ambos repositories, con el orden estable de C6.
+  - [x] Añadir `getMovementHistoryPage` y `getSalesPage`, que validan `limit` y `offset` con `toInteger`.
 - **Verificación:**
   - `npm test` (`pagination.test.mjs`): con 120 movimientos, las páginas de 50, 50 y 20 no se solapan y `total` vale 120. Se rechaza `limit = 0` y también `limit = 201`. El total de ventas coincide con `getAllSales().length`.
   - `npx eslint` sobre el perímetro sin problemas.
+
+**Al cerrar la Ola 4 (en `main`):** hecho el 2026-12-21. Hay 110 pruebas y pasan todas, `npx eslint .` da 0 problemas y `npm run build` es correcto. La revisión de C6 (regla 9, Claude Code · Sonnet · bajo) dio CUMPLE, sin desviaciones.
+
+Notas del cierre:
+- Bloque 10: los `-wal`, `-shm` y `-journal` de la BD se borran **antes** del `rename`, no después. Así un fallo todavía se puede revertir y nunca se aplica un `-wal` viejo sobre el archivo restaurado. La validación deja la copia en `journal_mode = DELETE`. Un candado impide dos restauraciones a la vez, y no se permite restaurar desde la BD en uso ni exportar sobre ella. `exportCopy` usa `db.backup` sobre un temporal y luego lo renombra.
+- Bloque 10: `backupHandlers.js` envuelve `handleResult` con `handleWithWindow` para que los diálogos sean modales sobre la ventana que llama. `ipcResult.js` no se tocó.
+- Pendiente: la prueba manual del bloque 10 con `npm run start` (crear backup → crear producto → `restore` → reinicio sin el producto). La restauración y el rollback están cubiertos por `restore.test.mjs`, pero `app.relaunch()` no se ha probado en la app.
 
 ---
 
