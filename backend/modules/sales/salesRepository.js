@@ -31,6 +31,26 @@ export function findAll() {
     .all()
 }
 
+export function findPage({ limit, offset }) {
+  return getDatabase()
+    .prepare(
+      `SELECT
+         sales.*,
+         COUNT(sale_items.id) AS item_count,
+         COALESCE(SUM(sale_items.unit_price * sale_items.quantity), 0) AS total
+       FROM sales
+       LEFT JOIN sale_items ON sale_items.sale_id = sales.id
+       GROUP BY sales.id
+       ORDER BY sales.sale_date DESC, sales.created_at DESC, sales.id DESC
+       LIMIT ? OFFSET ?`
+    )
+    .all(limit, offset)
+}
+
+export function countAll() {
+  return getDatabase().prepare('SELECT COUNT(*) AS total FROM sales').get().total
+}
+
 export function insertSaleItem({
   sale_id,
   product_id,

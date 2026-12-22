@@ -35,6 +35,18 @@ export function countSince(isoTimestamp) {
     .get(isoTimestamp).total
 }
 
+export function findPage({ limit, offset }) {
+  return getDatabase()
+    .prepare(
+      `${SELECT_WITH_PRODUCT} ORDER BY movements.created_at DESC, movements.id DESC LIMIT ? OFFSET ?`
+    )
+    .all(limit, offset)
+}
+
+export function countAll() {
+  return getDatabase().prepare('SELECT COUNT(*) AS total FROM movements').get().total
+}
+
 export function insert({ product_id, type, quantity }) {
   const result = getDatabase()
     .prepare(
