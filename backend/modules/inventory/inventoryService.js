@@ -1,4 +1,5 @@
 import { getDatabase } from '../../database/database.js'
+import { ValidationError, toInteger } from '../../shared/validation.js'
 import * as productRepository from './productRepository.js'
 import * as movementRepository from './movementRepository.js'
 
@@ -6,16 +7,11 @@ import * as movementRepository from './movementRepository.js'
 // Valida datos y decide que es correcto antes de tocar el repository. El repository
 // no sabe nada de estas reglas.
 
-export class ValidationError extends Error {
-  constructor(message) {
-    super(message)
-    this.name = 'ValidationError'
-  }
-}
+export { ValidationError }
 
 function normalizeQuantity(value, fieldLabel) {
-  const numericValue = Number(value)
-  if (!Number.isFinite(numericValue) || numericValue < 0) {
+  const numericValue = toInteger(value, fieldLabel)
+  if (numericValue < 0) {
     throw new ValidationError(`${fieldLabel} no puede ser negativa.`)
   }
   return numericValue
@@ -30,8 +26,8 @@ function normalizeName(name) {
 }
 
 function normalizePositiveQuantity(value, fieldLabel) {
-  const numericValue = Number(value)
-  if (!Number.isFinite(numericValue) || numericValue <= 0) {
+  const numericValue = toInteger(value, fieldLabel)
+  if (numericValue <= 0) {
     throw new ValidationError(`${fieldLabel} debe ser mayor que 0.`)
   }
   return numericValue
@@ -40,8 +36,8 @@ function normalizePositiveQuantity(value, fieldLabel) {
 // Para montos (costo/precio): mismo criterio que normalizeQuantity (no negativos),
 // pero con concordancia de genero correcta en el mensaje ("El costo... negativo").
 function normalizeNonNegativeAmount(value, fieldLabel) {
-  const numericValue = Number(value)
-  if (!Number.isFinite(numericValue) || numericValue < 0) {
+  const numericValue = toInteger(value, fieldLabel)
+  if (numericValue < 0) {
     throw new ValidationError(`${fieldLabel} no puede ser negativo.`)
   }
   return numericValue
@@ -67,7 +63,14 @@ export function getProductById(id) {
   return product
 }
 
-export function createProduct({ name, category, quantity, minimum_quantity, cost_price, sale_price }) {
+export function createProduct({
+  name,
+  category,
+  quantity,
+  minimum_quantity,
+  cost_price,
+  sale_price
+}) {
   const validName = normalizeName(name)
   const validQuantity = normalizeQuantity(quantity ?? 0, 'La cantidad inicial')
   const validMinimumQuantity = normalizeQuantity(minimum_quantity ?? 0, 'La cantidad mínima')
@@ -155,7 +158,11 @@ export function registerEntry(productId, quantity) {
     const validQuantity = normalizePositiveQuantity(qty, 'La cantidad')
 
     productRepository.updateQuantity(id, product.quantity + validQuantity)
-    const movement = movementRepository.insert({ product_id: id, type: 'ENTRY', quantity: validQuantity })
+    const movement = movementRepository.insert({
+      product_id: id,
+      type: 'ENTRY',
+      quantity: validQuantity
+    })
 
     return { product: productRepository.findById(id), movement }
   })
@@ -181,7 +188,11 @@ export function registerExit(productId, quantity) {
     }
 
     productRepository.updateQuantity(id, product.quantity - validQuantity)
-    const movement = movementRepository.insert({ product_id: id, type: 'EXIT', quantity: validQuantity })
+    const movement = movementRepository.insert({
+      product_id: id,
+      type: 'EXIT',
+      quantity: validQuantity
+    })
 
     return { product: productRepository.findById(id), movement }
   })
