@@ -14,6 +14,16 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{data,backups}'
+  - '!AGENTS.md'
+  - '!CLAUDE.md'
+  - '!AUDIT.md'
+  - '!ROADMAP.md'
+  - '!test/**'
+  - '!scripts/**'
+  - '!.gitattributes'
+  - '!.editorconfig'
+  - '!postcss.config.*'
+  - '!tailwind.config.*'
 asarUnpack:
   - resources/**
   - node_modules/better-sqlite3/**
