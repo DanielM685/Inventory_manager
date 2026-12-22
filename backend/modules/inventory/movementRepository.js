@@ -12,9 +12,7 @@ const SELECT_WITH_PRODUCT = `
 `
 
 export function findAll() {
-  return getDatabase()
-    .prepare(`${SELECT_WITH_PRODUCT} ORDER BY movements.created_at DESC`)
-    .all()
+  return getDatabase().prepare(`${SELECT_WITH_PRODUCT} ORDER BY movements.created_at DESC`).all()
 }
 
 export function findByProductId(productId) {
@@ -29,6 +27,12 @@ export function findRecent(limit = 10) {
   return getDatabase()
     .prepare(`${SELECT_WITH_PRODUCT} ORDER BY movements.created_at DESC LIMIT ?`)
     .all(limit)
+}
+
+export function countSince(isoTimestamp) {
+  return getDatabase()
+    .prepare('SELECT COUNT(*) AS total FROM movements WHERE created_at >= ?')
+    .get(isoTimestamp).total
 }
 
 export function insert({ product_id, type, quantity }) {

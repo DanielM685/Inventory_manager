@@ -3,7 +3,10 @@ import * as inventoryService from '../../../backend/modules/inventory/inventoryS
 import { handleResult } from '../ipcResult.js'
 
 export function registerProductHandlers() {
-  ipcMain.handle('inventory:products:getAll', handleResult(() => inventoryService.getAllProducts()))
+  ipcMain.handle(
+    'inventory:products:getAll',
+    handleResult(() => inventoryService.getAllProducts())
+  )
   ipcMain.handle(
     'inventory:products:search',
     handleResult((term) => inventoryService.searchProducts(term))

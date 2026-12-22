@@ -47,7 +47,15 @@ export function update(id, { name, category, quantity, minimum_quantity, cost_pr
            cost_price = @cost_price, sale_price = @sale_price
        WHERE id = @id`
     )
-    .run({ id, name, category: category ?? null, quantity, minimum_quantity, cost_price, sale_price })
+    .run({
+      id,
+      name,
+      category: category ?? null,
+      quantity,
+      minimum_quantity,
+      cost_price,
+      sale_price
+    })
 
   return findById(id)
 }
