@@ -489,35 +489,40 @@ Notas del cierre:
 
 Los bloques 17, 18 y 19 no comparten archivos. El detalle de cada hallazgo (dónde está, el escenario de fallo y la propuesta) está en `AUDIT.md` §5.3.
 
-### [ ] 17. Restauración robusta (N1, N2, N4)
+### [x] 17. Restauración robusta (N1, N2, N4)
 - **Worktree:** `inv-restore-hardening` · rama `fix/restore-hardening`
 - **Archivos:** `backend/backup/backupService.js`, `electron/ipc/backupHandlers.js`, `test/restore.test.mjs`, `test/backup.test.mjs`.
 - **Agente:** Claude Code · Opus · medio. Es la operación que reemplaza la BD.
 - **Usa:** C1, C4 y C5 sin cambiar sus firmas.
 - **Tareas:**
-  - [ ] N1: en `validateDatabaseCopy`, migrar la copia temporal con `runMigrations` y comparar sus tablas y columnas (`PRAGMA table_info`) con una BD en memoria migrada desde cero. Exigir también que `PRAGMA foreign_key_check` venga vacío. Si algo falla, lanzar `ValidationError` sin tocar la BD.
-  - [ ] N2: si la reapertura de la BD original falla, lanzar un `ValidationError` con un mensaje claro y programar `scheduleRelaunch()` también en ese caso.
-  - [ ] N4: crear una cola única para `createManualBackup`, `exportDatabaseCopy` y `restoreFromPath`, y reservar el nombre con `openSync(path, 'wx')` antes de `db.backup`.
+  - [x] N1: en `validateDatabaseCopy`, migrar la copia temporal con `runMigrations` y comparar sus tablas y columnas (`PRAGMA table_info`) con una BD en memoria migrada desde cero. Exigir también que `PRAGMA foreign_key_check` venga vacío. Si algo falla, lanzar `ValidationError` sin tocar la BD.
+  - [x] N2: si la reapertura de la BD original falla, lanzar un `ValidationError` con un mensaje claro y programar `scheduleRelaunch()` también en ese caso.
+  - [x] N4: crear una cola única para `createManualBackup`, `exportDatabaseCopy` y `restoreFromPath`, y reservar el nombre con `openSync(path, 'wx')` antes de `db.backup`.
 - **Verificación:** `npm test` con los casos de `AUDIT.md` §5.3: una v1 con `cost_price` ya existente, una v2 sin `sale_price` y una con huérfanos en `sale_items` se rechazan y la BD queda intacta. Una v1 legítima se restaura y queda en v2. Dos backups simultáneos crean nombres distintos y la restauración espera al backup en curso. `npx eslint` sobre el perímetro sin problemas.
 
-### [ ] 18. Mensajes de UI pendientes (N3, N6)
+### [x] 18. Mensajes de UI pendientes (N3, N6)
 - **Worktree:** `inv-ui-messages` · rama `fix/ui-messages`
 - **Archivos:** `src/hooks/useBackup.js`, `src/hooks/useSalesReports.js`.
 - **Agente:** OpenCode.
 - **Usa:** C5 y C7 sin modificarlos.
 - **Tareas:**
-  - [ ] N3: usar `result.data.safetyBackup.fileName` en los dos mensajes de restauración.
-  - [ ] N6: si hay un error, volver a `emptySummary` y `[]` en la carga inicial y en `refresh`.
+  - [x] N3: usar `result.data.safetyBackup.fileName` en los dos mensajes de restauración.
+  - [x] N6: si hay un error, volver a `emptySummary` y `[]` en la carga inicial y en `refresh`.
 - **Verificación:** `npx eslint` sobre el perímetro sin problemas; `npm run build`. Prueba manual: el aviso de restauración muestra `backup_YYYY-MM-DD_HHMMSS.db`, y con `Desde` posterior a `Hasta` no se muestra el resumen del rango anterior.
 
-### [ ] 19. Topes de cantidades y montos (N5)
+### [x] 19. Topes de cantidades y montos (N5)
 - **Worktree:** `inv-value-caps` · rama `fix/value-caps`
 - **Archivos:** `backend/modules/inventory/inventoryService.js`, `backend/modules/sales/salesService.js`, `test/inventory.test.mjs`, `test/sales.test.mjs`.
 - **Agente:** Antigravity · Neon · medio.
 - **Usa:** C2 sin modificarlo.
 - **Tareas:**
-  - [ ] Aplicar topes después de `toInteger`: cantidades ≤ 1 000 000 y montos ≤ 1 000 000 000. También al stock que resulta de una entrada.
+  - [x] Aplicar topes después de `toInteger`: cantidades ≤ 1 000 000 y montos ≤ 1 000 000 000. También al stock que resulta de una entrada.
 - **Verificación:** `npm test`: el tope + 1 en cantidad, precio y costo, y una entrada que haría pasar el stock del tope, se rechazan sin cambios en la BD. `npx eslint` sobre el perímetro sin problemas.
+
+**Al cerrar la Ola 8 (en `main`):** hecho el 2026-12-21. Las tres ramas se fusionaron sin conflictos. Hay 130 pruebas y pasan todas (12 nuevas del bloque 17 y 8 del bloque 19), `npx eslint .` da 0 problemas y `npm run build` es correcto. Agentes: bloque 17 con Claude Code · `claude-opus-5-5` · medio; bloque 18 con OpenCode (modelo de su configuración); bloque 19 con Antigravity · `gemini-4-neon-medium`.
+
+- Bloque 17: `REQUIRED_TABLES_BY_VERSION` se eliminó porque la comparación con el esquema de referencia la reemplaza; la comparación incluye también `PRAGMA foreign_key_list`. El backup automático también pasa por la cola. Una segunda restauración simultánea se sigue rechazando con «en curso» en lugar de encolarse.
+- **Pendiente:** la prueba manual del bloque 18 en la GUI (aviso con `backup_YYYY-MM-DD_HHMMSS.db` y rango `Desde` > `Hasta`) no se hizo; se verificó contra el código. Se puede hacer junto con las pruebas manuales del Cierre.
 
 ---
 
