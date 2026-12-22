@@ -1,4 +1,3 @@
-import { app } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync, readdirSync, statSync } from 'fs'
 import { getDatabase } from '../database/database.js'
@@ -13,14 +12,25 @@ const BACKUP_FILE_PREFIX = 'backup_'
 const BACKUP_FILE_EXTENSION = '.db'
 const AUTOMATIC_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000 // "maximo uno por dia"
 
-// Misma ubicacion base que backend/database/database.js (userData en produccion,
-// la carpeta del proyecto en desarrollo), pero para la carpeta de backups.
+// La carpeta la decide electron/main.js (contrato C1 de ROADMAP.md): userData/backups
+// en produccion y process.cwd()/backups en desarrollo. Este modulo no conoce Electron.
+let configuredBackupsDir = null
+
+export function configureBackupsDir(dir) {
+  if (typeof dir !== 'string' || dir.trim() === '') {
+    throw new Error('configureBackupsDir(dir) requiere la ruta de la carpeta de backups.')
+  }
+  configuredBackupsDir = dir
+}
+
 function resolveBackupsDir() {
-  const dir = app.isPackaged
-    ? join(app.getPath('userData'), 'backups')
-    : join(process.cwd(), 'backups')
-  mkdirSync(dir, { recursive: true })
-  return dir
+  if (!configuredBackupsDir) {
+    throw new Error(
+      'La carpeta de backups no esta configurada. Llama a configureBackupsDir(dir) antes.'
+    )
+  }
+  mkdirSync(configuredBackupsDir, { recursive: true })
+  return configuredBackupsDir
 }
 
 function formatTimestampForFileName(date) {
