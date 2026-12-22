@@ -16,7 +16,8 @@
     "build:win": "npm run build && electron-builder --win",
     "build:mac": "npm run build && electron-builder --mac",
     "build:linux": "npm run build && electron-builder --linux",
-    "test": "node scripts/electron-node.mjs --test \"test/**/*.test.mjs\""
+    "test": "node scripts/electron-node.mjs --test \"test/**/*.test.mjs\"",
+    "seed:dev": "node scripts/electron-node.mjs scripts/seed-dev-db.mjs"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
