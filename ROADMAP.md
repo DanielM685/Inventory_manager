@@ -325,7 +325,8 @@ Ningún bloque de esta ola cambia `electron/`, `backend/` ni `src/services/`. To
 **Al cerrar la Ola 3 (en `main`):** `npx eslint .` → **0 problemas**. Hecho el 2026-12-21: 78 pruebas pasan y `npm run build` es correcto.
 
 Notas del cierre:
-- Las pruebas manuales en la app se sustituyeron por revisión de código del coordinador; queda pendiente recorrerlas en la app (`npm run seed:dev && npm run dev`).
+- Pruebas manuales en la app: hechas el 2026-12-21 con la app compilada y una BD de `seed:dev` en una carpeta temporal. Pasan todas las de los bloques 6–9.
+- Pendiente menor (no bloqueante): con el error «La fecha inicial no puede ser posterior a la fecha final», las tarjetas del resumen de ventas siguen mostrando los datos del último rango válido.
 - Bloque 7: `prop-types` ya no es dependencia directa, pero `npm ls prop-types` lo sigue mostrando como dependencia transitiva de `eslint-plugin-react`.
 - Bloques 7 y 8: «Cargando productos…» solo se muestra en la carga inicial (`productsLoading && products.length === 0`), para que el refresco tras cada operación no desmonte los formularios.
 
