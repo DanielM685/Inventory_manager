@@ -31,7 +31,14 @@ export function findAll() {
     .all()
 }
 
-export function insertSaleItem({ sale_id, product_id, movement_id, quantity, unit_price, unit_cost }) {
+export function insertSaleItem({
+  sale_id,
+  product_id,
+  movement_id,
+  quantity,
+  unit_price,
+  unit_cost
+}) {
   const result = getDatabase()
     .prepare(
       `INSERT INTO sale_items (sale_id, product_id, movement_id, quantity, unit_price, unit_cost)
@@ -97,7 +104,9 @@ const TOP_PRODUCTS_ORDER_BY = {
 // margin = ganancia / ingresos de ese producto (0 si el producto no genero ingresos,
 // evita division por cero cuando unit_price fue 0 en todas sus lineas).
 export function getTopProducts({ from = null, to = null, metric = 'quantity', limit = 10 } = {}) {
-  const orderBy = TOP_PRODUCTS_ORDER_BY[metric] ?? TOP_PRODUCTS_ORDER_BY.quantity
+  const orderBy = Object.hasOwn(TOP_PRODUCTS_ORDER_BY, metric)
+    ? TOP_PRODUCTS_ORDER_BY[metric]
+    : TOP_PRODUCTS_ORDER_BY.quantity
 
   return getDatabase()
     .prepare(

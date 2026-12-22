@@ -1,4 +1,5 @@
 import { getDatabase } from '../../database/database.js'
+import { ValidationError, isIsoDate, toInteger } from '../../shared/validation.js'
 import * as salesRepository from './salesRepository.js'
 import * as productRepository from '../inventory/productRepository.js'
 import * as movementRepository from '../inventory/movementRepository.js'
@@ -7,28 +8,26 @@ import * as movementRepository from '../inventory/movementRepository.js'
 // productRepository/movementRepository de inventory: dependencia unidireccional
 // documentada en la seccion 2.2 (inventory nunca importa nada de sales).
 //
-// ValidationError es una clase propia (no se importa la de inventoryService) para
-// no depender de la capa de servicio de otro dominio: solo repositories, tal como
-// establece la seccion 2.2. electron/ipc/ipcResult.js distingue el tipo por
-// error.name, asi que ambas clases son compatibles con el mismo contrato IPC.
-export class ValidationError extends Error {
-  constructor(message) {
-    super(message)
-    this.name = 'ValidationError'
-  }
-}
+// ValidationError viene del modulo compartido backend/shared/validation.js (C2),
+// asi sales no depende del servicio de inventory. Se re-exporta para conservar
+// compatibilidad con importaciones existentes.
+export { ValidationError }
+
+const DEFAULT_TOP_PRODUCTS_LIMIT = 10
+const MIN_TOP_PRODUCTS_LIMIT = 1
+const MAX_TOP_PRODUCTS_LIMIT = 100
 
 function normalizePositiveQuantity(value, fieldLabel) {
-  const numericValue = Number(value)
-  if (!Number.isFinite(numericValue) || numericValue <= 0) {
+  const numericValue = toInteger(value, fieldLabel)
+  if (numericValue <= 0) {
     throw new ValidationError(`${fieldLabel} debe ser mayor que 0.`)
   }
   return numericValue
 }
 
 function normalizeNonNegativeAmount(value, fieldLabel) {
-  const numericValue = Number(value)
-  if (!Number.isFinite(numericValue) || numericValue < 0) {
+  const numericValue = toInteger(value, fieldLabel)
+  if (numericValue < 0) {
     throw new ValidationError(`${fieldLabel} no puede ser negativo.`)
   }
   return numericValue
@@ -44,22 +43,59 @@ function todayAsSaleDate() {
 
 // sale_date es la fecha "de negocio" (ver VENTAS_SPEC.md 3.2): la fija este service,
 // por defecto hoy, editable por la doctora para registrar ventas retroactivas.
+// Debe pasar isIsoDate (YYYY-MM-DD estricto) para que la comparacion de texto en
+// los reportes sea exacta.
 function normalizeSaleDate(value) {
-  if (!value) {
+  if (value === undefined || value === null || value === '') {
     return todayAsSaleDate()
   }
-  const trimmed = String(value).trim()
-  if (!trimmed || Number.isNaN(Date.parse(trimmed))) {
-    throw new ValidationError('La fecha de la venta no es válida.')
+  if (!isIsoDate(value)) {
+    throw new ValidationError('La fecha de la venta no es válida. Usa el formato YYYY-MM-DD.')
   }
-  return trimmed
+  return value
+}
+
+function normalizeOptionalIsoDate(value, fieldLabel) {
+  if (value === undefined || value === null || value === '') {
+    return null
+  }
+  if (!isIsoDate(value)) {
+    throw new ValidationError(`${fieldLabel} no es válida. Usa el formato YYYY-MM-DD.`)
+  }
+  return value
+}
+
+function normalizeDateRange({ from, to } = {}) {
+  const validFrom = normalizeOptionalIsoDate(from, 'La fecha inicial')
+  const validTo = normalizeOptionalIsoDate(to, 'La fecha final')
+
+  if (validFrom && validTo && validFrom > validTo) {
+    throw new ValidationError('La fecha inicial no puede ser posterior a la fecha final.')
+  }
+
+  return { from: validFrom, to: validTo }
+}
+
+function normalizeReportLimit(value) {
+  if (value === undefined) {
+    return DEFAULT_TOP_PRODUCTS_LIMIT
+  }
+  const numericLimit = toInteger(value, 'El límite')
+  if (numericLimit < MIN_TOP_PRODUCTS_LIMIT || numericLimit > MAX_TOP_PRODUCTS_LIMIT) {
+    throw new ValidationError(
+      `El límite debe estar entre ${MIN_TOP_PRODUCTS_LIMIT} y ${MAX_TOP_PRODUCTS_LIMIT}.`
+    )
+  }
+  return numericLimit
 }
 
 // Atomicidad (ver seccion 4.2 de VENTAS_SPEC.md): la venta completa (cabecera +
 // todas las lineas + sus movimientos de stock) ocurre en una unica transaccion.
 // Si una linea falla (producto inexistente, stock insuficiente, monto invalido),
 // TODA la venta se revierte - nunca queda una venta con solo algunas lineas aplicadas.
-export function createSale({ sale_date, items }) {
+export function createSale(payload) {
+  const { sale_date, items } = payload ?? {}
+
   if (!Array.isArray(items) || items.length === 0) {
     throw new ValidationError('Debes agregar al menos un producto a la venta.')
   }
@@ -71,6 +107,10 @@ export function createSale({ sale_date, items }) {
     const sale = salesRepository.insertSale({ sale_date: saleDate })
 
     const createdItems = saleItems.map((item) => {
+      if (!item || typeof item !== 'object') {
+        throw new ValidationError('Uno de los productos de la venta no existe.')
+      }
+
       const product = productRepository.findById(item.product_id)
       if (!product) {
         throw new ValidationError('Uno de los productos de la venta no existe.')
@@ -128,14 +168,14 @@ export function createSale({ sale_date, items }) {
 // RESTRICT - si se intenta borrar el movimiento mientras el sale_item todavia
 // existe, SQLite rechaza el borrado.
 export function cancelSale(saleId) {
-  const sale = salesRepository.findSaleById(saleId)
-  if (!sale) {
-    throw new ValidationError('La venta no existe.')
-  }
-
   const db = getDatabase()
 
   const run = db.transaction((id) => {
+    const sale = salesRepository.findSaleById(id)
+    if (!sale) {
+      throw new ValidationError('La venta no existe.')
+    }
+
     const items = salesRepository.findItemsBySaleId(id)
 
     for (const item of items) {
@@ -149,7 +189,9 @@ export function cancelSale(saleId) {
     salesRepository.remove(id)
 
     for (const item of items) {
-      movementRepository.remove(item.movement_id)
+      if (item.movement_id !== null && item.movement_id !== undefined) {
+        movementRepository.remove(item.movement_id)
+      }
     }
 
     return true
@@ -166,10 +208,14 @@ export function getSaleItems(saleId) {
   return salesRepository.findItemsBySaleId(saleId)
 }
 
-export function getSummary({ from, to } = {}) {
-  return salesRepository.getSummary({ from: from || null, to: to || null })
+export function getSummary(filters = {}) {
+  const { from, to } = normalizeDateRange(filters ?? {})
+  return salesRepository.getSummary({ from, to })
 }
 
-export function getTopProducts({ from, to, metric, limit } = {}) {
-  return salesRepository.getTopProducts({ from: from || null, to: to || null, metric, limit })
+export function getTopProducts(filters = {}) {
+  const { from, to, metric, limit } = filters ?? {}
+  const range = normalizeDateRange({ from, to })
+  const validLimit = normalizeReportLimit(limit)
+  return salesRepository.getTopProducts({ ...range, metric, limit: validLimit })
 }
