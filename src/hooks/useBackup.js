@@ -59,7 +59,7 @@ export function useBackup() {
 
     if (result.success) {
       setSuccessMessage(
-        `Copia restaurada (${fileName}). Se creó una copia de seguridad previa: ${result.data.safetyBackup}. La aplicación se reiniciará en un momento…`
+        `Copia restaurada (${fileName}). Se creó una copia de seguridad previa: ${result.data.safetyBackup.fileName}. La aplicación se reiniciará en un momento…`
       )
       return true
     }
@@ -82,7 +82,7 @@ export function useBackup() {
         return false
       }
       setSuccessMessage(
-        `Copia restaurada desde archivo. Se creó una copia de seguridad previa: ${result.data.safetyBackup}. La aplicación se reiniciará en un momento…`
+        `Copia restaurada desde archivo. Se creó una copia de seguridad previa: ${result.data.safetyBackup.fileName}. La aplicación se reiniciará en un momento…`
       )
       return true
     }
