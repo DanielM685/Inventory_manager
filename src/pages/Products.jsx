@@ -132,6 +132,7 @@ function Products() {
 
       {formOpen && (
         <ProductForm
+          key={editingProduct?.id ?? 'nuevo'}
           initialProduct={editingProduct}
           submitting={submitting}
           onSubmit={handleSubmit}
