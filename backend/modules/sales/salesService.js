@@ -16,6 +16,32 @@ export { ValidationError }
 const DEFAULT_TOP_PRODUCTS_LIMIT = 10
 const MIN_TOP_PRODUCTS_LIMIT = 1
 const MAX_TOP_PRODUCTS_LIMIT = 100
+const DEFAULT_PAGE_LIMIT = 50
+const MIN_PAGE_LIMIT = 1
+const MAX_PAGE_LIMIT = 200
+const DEFAULT_PAGE_OFFSET = 0
+
+function normalizePageLimit(value) {
+  if (value === undefined) {
+    return DEFAULT_PAGE_LIMIT
+  }
+  const numericLimit = toInteger(value, 'El límite')
+  if (numericLimit < MIN_PAGE_LIMIT || numericLimit > MAX_PAGE_LIMIT) {
+    throw new ValidationError(`El límite debe estar entre ${MIN_PAGE_LIMIT} y ${MAX_PAGE_LIMIT}.`)
+  }
+  return numericLimit
+}
+
+function normalizePageOffset(value) {
+  if (value === undefined) {
+    return DEFAULT_PAGE_OFFSET
+  }
+  const numericOffset = toInteger(value, 'El desplazamiento')
+  if (numericOffset < 0) {
+    throw new ValidationError('El desplazamiento no puede ser negativo.')
+  }
+  return numericOffset
+}
 
 function normalizePositiveQuantity(value, fieldLabel) {
   const numericValue = toInteger(value, fieldLabel)
@@ -202,6 +228,15 @@ export function cancelSale(saleId) {
 
 export function getAllSales() {
   return salesRepository.findAll()
+}
+
+export function getSalesPage(options = {}) {
+  const { limit, offset } = options ?? {}
+  const validLimit = normalizePageLimit(limit)
+  const validOffset = normalizePageOffset(offset)
+  const items = salesRepository.findPage({ limit: validLimit, offset: validOffset })
+  const total = salesRepository.countAll()
+  return { items, total, limit: validLimit, offset: validOffset }
 }
 
 export function getSaleItems(saleId) {
