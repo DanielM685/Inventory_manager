@@ -528,24 +528,30 @@ Los bloques 17, 18 y 19 no comparten archivos. El detalle de cada hallazgo (dón
 
 ## Ola 9 — Limpieza y defensa en profundidad (en paralelo)
 
-### [ ] 20. Limpieza de API sin consumidor (N7)
+### [x] 20. Limpieza de API sin consumidor (N7)
 - **Worktree:** `inv-api-cleanup` · rama `chore/api-cleanup`
 - **Archivos:** `backend/modules/inventory/inventoryService.js`, `backend/modules/inventory/movementRepository.js`, `backend/modules/sales/salesService.js`, `backend/modules/sales/salesRepository.js`, `test/inventory.test.mjs`, `test/sales.test.mjs`, `test/pagination.test.mjs`.
 - **Agente:** Antigravity · Neon · medio. Va después del bloque 19 porque comparte archivos con él.
 - **Usa:** C3 y C6. `findRecent` conserva su firma.
 - **Tareas:**
-  - [ ] Pasar las pruebas a `getMovementHistoryPage` y `getSalesPage`.
-  - [ ] Borrar `getMovementHistory`, `getAllSales` y los dos `findAll`.
-  - [ ] Añadir `, movements.id DESC` a `findRecent` y `findByProductId`.
+  - [x] Pasar las pruebas a `getMovementHistoryPage` y `getSalesPage`.
+  - [x] Borrar `getMovementHistory`, `getAllSales` y los dos `findAll`.
+  - [x] Añadir `, movements.id DESC` a `findRecent` y `findByProductId`.
 - **Verificación:** `grep -rn "getMovementHistory\b\|getAllSales\|findAll()" backend test` solo devuelve `productRepository.findAll`. `npm test`; `npx eslint` sobre el perímetro sin problemas.
 
-### [ ] 21. Validación del remitente IPC (N8, opcional)
+### [x] 21. Validación del remitente IPC (N8, opcional)
 - **Worktree:** `inv-ipc-sender` · rama `fix/ipc-sender`
 - **Archivos:** `electron/ipc/ipcResult.js`, `electron/ipc/backupHandlers.js`, `electron/ipc/systemHandlers.js`.
 - **Agente:** Claude Code · Sonnet · bajo. Va después del bloque 17 porque comparte `backupHandlers.js` con él.
 - **Tareas:**
-  - [ ] En `handleResult` y `handleWithWindow`, rechazar las llamadas cuyo `event.senderFrame` no sea el frame principal de la app (mismo criterio que `isAppUrl` en `main.js`).
+  - [x] En `handleResult` y `handleWithWindow`, rechazar las llamadas cuyo `event.senderFrame` no sea el frame principal de la app (mismo criterio que `isAppUrl` en `main.js`).
 - **Verificación:** `npm run build` y `npm run start`: todas las vistas funcionan. `npx eslint` sobre el perímetro sin problemas.
+
+**Al cerrar la Ola 9 (en `main`):** hecho el 2026-12-21. Las dos ramas se fusionaron sin conflictos. Hay 131 pruebas y pasan todas (1 nueva del bloque 20: desempate por `movements.id DESC`), `npx eslint .` da 0 problemas y `npm run build` es correcto. Agentes: bloque 20 con Antigravity · `gemini-4-neon-medium`; bloque 21 con Claude Code · `claude-sonnet-5-5` · bajo.
+
+- Bloque 20: el `grep` de la verificación solo devuelve `productRepository.findAll` y sus dos usos en `inventoryService.js`; `src/` y `electron/` no llamaban a las funciones borradas.
+- Bloque 21: `ipcResult.js` exporta `isTrustedSender(event)` y `rejectUntrustedSender(event)`. Un remitente rechazado recibe `{ success: false, message: 'Solicitud no autorizada.' }` y se registra con `console.warn`. `backupHandlers.js` no cambió, porque `handleWithWindow` delega en `handleResult` y la validación se hace una sola vez, antes de abrir diálogos. `system:ping` aplica la misma validación. `isAppUrl` queda duplicado en `ipcResult.js` porque `main.js` no estaba en el perímetro.
+- **Pendiente:** `npm run start` arrancó sin avisos de remitente rechazado, pero no se recorrieron las vistas en la GUI ni se probó `npm run dev`. Se puede hacer junto con las pruebas manuales del Cierre.
 
 ---
 
