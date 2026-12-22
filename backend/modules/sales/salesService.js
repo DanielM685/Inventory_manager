@@ -20,6 +20,8 @@ const DEFAULT_PAGE_LIMIT = 50
 const MIN_PAGE_LIMIT = 1
 const MAX_PAGE_LIMIT = 200
 const DEFAULT_PAGE_OFFSET = 0
+const MAX_QUANTITY = 1_000_000
+const MAX_AMOUNT = 1_000_000_000
 
 function normalizePageLimit(value) {
   if (value === undefined) {
@@ -48,6 +50,9 @@ function normalizePositiveQuantity(value, fieldLabel) {
   if (numericValue <= 0) {
     throw new ValidationError(`${fieldLabel} debe ser mayor que 0.`)
   }
+  if (numericValue > MAX_QUANTITY) {
+    throw new ValidationError(`${fieldLabel} no puede superar ${MAX_QUANTITY}.`)
+  }
   return numericValue
 }
 
@@ -55,6 +60,9 @@ function normalizeNonNegativeAmount(value, fieldLabel) {
   const numericValue = toInteger(value, fieldLabel)
   if (numericValue < 0) {
     throw new ValidationError(`${fieldLabel} no puede ser negativo.`)
+  }
+  if (numericValue > MAX_AMOUNT) {
+    throw new ValidationError(`${fieldLabel} no puede superar ${MAX_AMOUNT}.`)
   }
   return numericValue
 }

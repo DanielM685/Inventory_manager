@@ -271,3 +271,152 @@ describe('dashboardService y movementRepository.countSince (C3)', () => {
     assert.equal(movementRepository.countSince(recentMovement.created_at), 1)
   })
 })
+
+describe('inventoryService: topes de cantidades y montos (N5)', () => {
+  const MAX_QUANTITY = 1_000_000
+  const MAX_AMOUNT = 1_000_000_000
+  let tmp
+
+  beforeEach(() => {
+    tmp = createTempDb()
+  })
+
+  afterEach(() => {
+    tmp.cleanup()
+  })
+
+  it('acepta exactamente los topes en createProduct, updateProduct, registerEntry y registerExit', () => {
+    const created = createProduct({
+      name: 'Insumo Max',
+      quantity: MAX_QUANTITY,
+      minimum_quantity: MAX_QUANTITY,
+      cost_price: MAX_AMOUNT,
+      sale_price: MAX_AMOUNT
+    })
+
+    assert.equal(created.quantity, MAX_QUANTITY)
+    assert.equal(created.minimum_quantity, MAX_QUANTITY)
+    assert.equal(created.cost_price, MAX_AMOUNT)
+    assert.equal(created.sale_price, MAX_AMOUNT)
+
+    const updated = updateProduct(created.id, {
+      name: 'Insumo Max Editado',
+      minimum_quantity: String(MAX_QUANTITY),
+      cost_price: String(MAX_AMOUNT),
+      sale_price: String(MAX_AMOUNT)
+    })
+    assert.equal(updated.minimum_quantity, MAX_QUANTITY)
+    assert.equal(updated.cost_price, MAX_AMOUNT)
+    assert.equal(updated.sale_price, MAX_AMOUNT)
+
+    const exit = registerExit(created.id, MAX_QUANTITY)
+    assert.equal(exit.product.quantity, 0)
+
+    const entry = registerEntry(created.id, MAX_QUANTITY)
+    assert.equal(entry.product.quantity, MAX_QUANTITY)
+  })
+
+  it('rechaza el tope + 1 en cantidad, minimo, costo y precio en createProduct sin tocar la BD', () => {
+    const cases = [
+      {
+        field: 'quantity',
+        value: MAX_QUANTITY + 1,
+        label: 'La cantidad inicial',
+        max: MAX_QUANTITY
+      },
+      {
+        field: 'minimum_quantity',
+        value: MAX_QUANTITY + 1,
+        label: 'La cantidad mínima',
+        max: MAX_QUANTITY
+      },
+      { field: 'cost_price', value: MAX_AMOUNT + 1, label: 'El costo de compra', max: MAX_AMOUNT },
+      { field: 'sale_price', value: MAX_AMOUNT + 1, label: 'El precio de venta', max: MAX_AMOUNT }
+    ]
+
+    for (const { field, value, label, max } of cases) {
+      for (const badValue of [value, String(value)]) {
+        assert.throws(() => createProduct({ name: 'Jeringa', [field]: badValue }), {
+          name: 'ValidationError',
+          message: `${label} no puede superar ${max}.`
+        })
+      }
+    }
+
+    assert.equal(getAllProducts().length, 0)
+  })
+
+  it('rechaza el tope + 1 en minimo, costo y precio en updateProduct sin modificar el producto', () => {
+    const product = createProduct({
+      name: 'Alcohol',
+      quantity: 10,
+      minimum_quantity: 2,
+      cost_price: 500,
+      sale_price: 1000
+    })
+
+    const cases = [
+      {
+        field: 'minimum_quantity',
+        value: MAX_QUANTITY + 1,
+        label: 'La cantidad mínima',
+        max: MAX_QUANTITY
+      },
+      { field: 'cost_price', value: MAX_AMOUNT + 1, label: 'El costo de compra', max: MAX_AMOUNT },
+      { field: 'sale_price', value: MAX_AMOUNT + 1, label: 'El precio de venta', max: MAX_AMOUNT }
+    ]
+
+    for (const { field, value, label, max } of cases) {
+      assert.throws(() => updateProduct(product.id, { name: 'Alcohol', [field]: value }), {
+        name: 'ValidationError',
+        message: `${label} no puede superar ${max}.`
+      })
+    }
+
+    const unchanged = getProductById(product.id)
+    assert.equal(unchanged.minimum_quantity, 2)
+    assert.equal(unchanged.cost_price, 500)
+    assert.equal(unchanged.sale_price, 1000)
+  })
+
+  it('rechaza el tope + 1 en registerEntry y registerExit sin modificar producto ni movimientos', () => {
+    const product = createProduct({ name: 'Gasas', quantity: 10 })
+
+    assert.throws(() => registerEntry(product.id, MAX_QUANTITY + 1), {
+      name: 'ValidationError',
+      message: `La cantidad no puede superar ${MAX_QUANTITY}.`
+    })
+    assert.throws(() => registerExit(product.id, MAX_QUANTITY + 1), {
+      name: 'ValidationError',
+      message: `La cantidad no puede superar ${MAX_QUANTITY}.`
+    })
+
+    assert.equal(getProductById(product.id).quantity, 10)
+    assert.equal(getMovementHistory().length, 0)
+  })
+
+  it('rechaza una entrada que haria pasar el stock resultante del tope sin cambios en la BD', () => {
+    const product = createProduct({ name: 'Suero', quantity: MAX_QUANTITY - 10 })
+
+    assert.throws(() => registerEntry(product.id, 11), {
+      name: 'ValidationError',
+      message: `El stock resultante (${MAX_QUANTITY + 1}) no puede superar el máximo permitido (${MAX_QUANTITY}).`
+    })
+
+    assert.equal(getProductById(product.id).quantity, MAX_QUANTITY - 10)
+    assert.equal(getMovementHistory().length, 0)
+
+    // Llegar exactamente al tope si esta permitido; 1 unidad mas vuelve a rechazarse.
+    const atCap = registerEntry(product.id, 10)
+    assert.equal(atCap.product.quantity, MAX_QUANTITY)
+    assert.equal(getMovementHistory().length, 1)
+
+    assert.throws(() => registerEntry(product.id, 1), {
+      name: 'ValidationError',
+      message: `El stock resultante (${MAX_QUANTITY + 1}) no puede superar el máximo permitido (${MAX_QUANTITY}).`
+    })
+
+    assert.equal(getProductById(product.id).quantity, MAX_QUANTITY)
+    assert.equal(getMovementHistory().length, 1)
+  })
+})

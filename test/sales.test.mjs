@@ -591,3 +591,117 @@ describe('salesService: reportes (getSummary y getTopProducts) y filtros', () =>
     }
   })
 })
+
+describe('salesService: topes de cantidades y montos (N5)', () => {
+  const MAX_QUANTITY = 1_000_000
+  const MAX_AMOUNT = 1_000_000_000
+  let tmp
+
+  beforeEach(() => {
+    tmp = createTempDb()
+  })
+
+  afterEach(() => {
+    tmp.cleanup()
+  })
+
+  it('acepta exactamente los topes de cantidad y precio y calcula getSummary sin desbordamiento', () => {
+    const product = seedProduct({
+      name: 'Equipo',
+      quantity: MAX_QUANTITY,
+      cost_price: MAX_AMOUNT,
+      sale_price: MAX_AMOUNT
+    })
+
+    const { items } = createSale({
+      sale_date: '2026-06-15',
+      items: [{ product_id: product.id, quantity: MAX_QUANTITY, unit_price: MAX_AMOUNT }]
+    })
+
+    assert.equal(items[0].quantity, MAX_QUANTITY)
+    assert.equal(items[0].unit_price, MAX_AMOUNT)
+    assert.equal(productRepository.findById(product.id).quantity, 0)
+
+    const summary = getSummary({ from: '2026-06-15', to: '2026-06-15' })
+    assert.deepEqual(summary, {
+      sales_count: 1,
+      revenue: MAX_QUANTITY * MAX_AMOUNT,
+      cost: MAX_QUANTITY * MAX_AMOUNT,
+      profit: 0
+    })
+  })
+
+  it('rechaza el tope + 1 en cantidad y precio en createSale sin cambios en la BD', () => {
+    const product = seedProduct({
+      name: 'Protector',
+      quantity: MAX_QUANTITY,
+      cost_price: 1000,
+      sale_price: 2000
+    })
+
+    const before = snapshotDbState(tmp.db)
+
+    for (const badQty of [MAX_QUANTITY + 1, String(MAX_QUANTITY + 1)]) {
+      assert.throws(
+        () =>
+          createSale({
+            sale_date: '2026-06-15',
+            items: [{ product_id: product.id, quantity: badQty, unit_price: 2000 }]
+          }),
+        {
+          name: 'ValidationError',
+          message: `La cantidad de "Protector" no puede superar ${MAX_QUANTITY}.`
+        }
+      )
+    }
+
+    for (const badPrice of [MAX_AMOUNT + 1, String(MAX_AMOUNT + 1)]) {
+      assert.throws(
+        () =>
+          createSale({
+            sale_date: '2026-06-15',
+            items: [{ product_id: product.id, quantity: 1, unit_price: badPrice }]
+          }),
+        {
+          name: 'ValidationError',
+          message: `El precio de venta de "Protector" no puede superar ${MAX_AMOUNT}.`
+        }
+      )
+    }
+
+    assert.deepEqual(snapshotDbState(tmp.db), before)
+  })
+
+  it('si la 2a linea supera el tope de cantidad o precio, toda la venta se revierte sin cambiar la BD', () => {
+    const p1 = seedProduct({ name: 'Gasa', quantity: 10, cost_price: 1000, sale_price: 2000 })
+    const p2 = seedProduct({ name: 'Vendas', quantity: 10, cost_price: 1000, sale_price: 2000 })
+
+    const before = snapshotDbState(tmp.db)
+
+    assert.throws(
+      () =>
+        createSale({
+          sale_date: '2026-06-15',
+          items: [
+            { product_id: p1.id, quantity: 2, unit_price: 2000 },
+            { product_id: p2.id, quantity: MAX_QUANTITY + 1, unit_price: 2000 }
+          ]
+        }),
+      ValidationError
+    )
+    assert.deepEqual(snapshotDbState(tmp.db), before)
+
+    assert.throws(
+      () =>
+        createSale({
+          sale_date: '2026-06-15',
+          items: [
+            { product_id: p1.id, quantity: 2, unit_price: 2000 },
+            { product_id: p2.id, quantity: 1, unit_price: MAX_AMOUNT + 1 }
+          ]
+        }),
+      ValidationError
+    )
+    assert.deepEqual(snapshotDbState(tmp.db), before)
+  })
+})
