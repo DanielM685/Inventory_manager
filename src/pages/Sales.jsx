@@ -4,6 +4,7 @@ import { useSalesReports } from '../hooks/useSalesReports'
 import SaleForm from '../components/SaleForm'
 import SalesHistoryTable from '../components/SalesHistoryTable'
 import SalesReports from '../components/SalesReports'
+import Pagination from '../components/Pagination'
 import Alert from '../components/Alert'
 
 function Sales() {
@@ -15,6 +16,11 @@ function Sales() {
   } = useProducts()
   const {
     sales,
+    total,
+    page,
+    pageSize,
+    totalPages,
+    goToPage,
     loading,
     submitting,
     error,
@@ -81,8 +87,11 @@ function Sales() {
       )}
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
           <h2 className="text-lg font-semibold text-slate-900">Historial de ventas</h2>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+            {loading ? 'Cargando...' : `${total} ${total === 1 ? 'venta' : 'ventas'}`}
+          </span>
         </div>
         <div className="p-4">
           {loading ? (
@@ -100,6 +109,14 @@ function Sales() {
             />
           )}
         </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          pageSize={pageSize}
+          onPageChange={goToPage}
+          disabled={loading}
+        />
       </section>
 
       <section>

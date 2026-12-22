@@ -9,8 +9,8 @@ export function cancel(saleId) {
   return window.api.sales.cancel(saleId)
 }
 
-export function getAll() {
-  return window.api.sales.getAll()
+export function getPage(options) {
+  return window.api.sales.getPage(options)
 }
 
 export function getItems(saleId) {

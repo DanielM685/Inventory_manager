@@ -9,8 +9,8 @@ export function registerExit(productId, quantity) {
   return window.api.movements.registerExit(productId, quantity)
 }
 
-export function getAll() {
-  return window.api.movements.getAll()
+export function getPage(options) {
+  return window.api.movements.getPage(options)
 }
 
 export function getByProduct(productId) {

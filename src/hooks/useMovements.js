@@ -2,39 +2,58 @@ import { useCallback, useEffect, useState } from 'react'
 import * as movementService from '../services/movementService'
 
 const typeLabel = { ENTRY: 'Entrada', EXIT: 'Salida' }
+export const MOVEMENTS_PAGE_SIZE = 50
 
 export function useMovements() {
   const [movements, setMovements] = useState([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [reloadKey, setReloadKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
 
-  const applyResult = useCallback((result) => {
-    if (result.success) {
-      setMovements(result.data)
-    } else {
-      setError(result.message)
-    }
-    setLoading(false)
-  }, [])
-
-  const loadHistory = useCallback(() => {
-    setLoading(true)
-    setError(null)
-    return movementService.getAll().then(applyResult)
-  }, [applyResult])
-
+  // Recarga la pagina actual (los cambios de pagina y las recargas pasan por este efecto).
   useEffect(() => {
     let active = true
-    movementService.getAll().then((result) => {
-      if (!active) return
-      applyResult(result)
-    })
+    movementService
+      .getPage({ limit: MOVEMENTS_PAGE_SIZE, offset: (page - 1) * MOVEMENTS_PAGE_SIZE })
+      .then((result) => {
+        if (!active) return
+        if (!result.success) {
+          setError(result.message)
+          setLoading(false)
+          return
+        }
+        const lastPage = Math.max(1, Math.ceil(result.data.total / MOVEMENTS_PAGE_SIZE))
+        if (page > lastPage) {
+          // La pagina quedo vacia: volver a la ultima que exista (el efecto recarga).
+          setPage(lastPage)
+          return
+        }
+        setMovements(result.data.items)
+        setTotal(result.data.total)
+        setLoading(false)
+      })
     return () => {
       active = false
     }
-  }, [applyResult])
+  }, [page, reloadKey])
+
+  const goToPage = useCallback((nextPage) => {
+    setLoading(true)
+    setError(null)
+    setPage(nextPage)
+  }, [])
+
+  // Tras un cambio de datos, el historial vuelve a la primera pagina (lo mas reciente).
+  const loadHistory = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    setPage(1)
+    setReloadKey((key) => key + 1)
+  }, [])
 
   const registerEntry = useCallback(
     async (productId, quantity) => {
@@ -49,7 +68,7 @@ export function useMovements() {
         setSuccessMessage(
           `${typeLabel[movement.type]} registrada: ${movement.quantity} unidad(es) de "${product.name}". Stock resultante: ${product.quantity}.`
         )
-        await loadHistory()
+        loadHistory()
         return true
       }
       setError(result.message)
@@ -71,7 +90,7 @@ export function useMovements() {
         setSuccessMessage(
           `${typeLabel[movement.type]} registrada: ${movement.quantity} unidad(es) de "${product.name}". Stock resultante: ${product.quantity}.`
         )
-        await loadHistory()
+        loadHistory()
         return true
       }
       setError(result.message)
@@ -80,8 +99,15 @@ export function useMovements() {
     [loadHistory]
   )
 
+  const totalPages = Math.max(1, Math.ceil(total / MOVEMENTS_PAGE_SIZE))
+
   return {
     movements,
+    total,
+    page,
+    pageSize: MOVEMENTS_PAGE_SIZE,
+    totalPages,
+    goToPage,
     loading,
     submitting,
     error,

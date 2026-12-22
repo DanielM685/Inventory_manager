@@ -12,8 +12,8 @@ export function registerMovementHandlers() {
     handleResult((productId, quantity) => inventoryService.registerExit(productId, quantity))
   )
   ipcMain.handle(
-    'inventory:movements:getAll',
-    handleResult(() => inventoryService.getMovementHistory())
+    'inventory:movements:getPage',
+    handleResult((options) => inventoryService.getMovementHistoryPage(options ?? {}))
   )
   ipcMain.handle(
     'inventory:movements:getByProduct',
