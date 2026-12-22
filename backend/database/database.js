@@ -1,35 +1,25 @@
 import Database from 'better-sqlite3'
-import { app } from 'electron'
-import { join, dirname } from 'path'
+import { dirname } from 'path'
 import { mkdirSync } from 'fs'
 
-// Ubicacion del archivo segun entorno (ver seccion 8.2 de PROYECT_SPEC.md y
-// Fase 7 "Sistema de backups"). Desarrollo: data/consultorio.db dentro del repo.
-// Produccion: app.getPath('userData')/database/consultorio.db, que siempre es
-// escribible por el usuario. El subdirectorio "database/" deja espacio, junto
-// a "backups/" (ver backend/backup/backupService.js), para una estructura clara:
-//   userData/
-//     database/consultorio.db
-//     backups/
-function resolveDatabasePath() {
-  if (app.isPackaged) {
-    return join(app.getPath('userData'), 'database', 'consultorio.db')
-  }
-  return join(process.cwd(), 'data', 'consultorio.db')
-}
-
-export function getDatabasePath() {
-  return resolveDatabasePath()
-}
+// Este modulo no conoce Electron (contrato C1 de ROADMAP.md): la ruta del archivo
+// la decide electron/main.js y la recibe initDatabase(filePath). Asi el backend se
+// puede usar y probar fuera del proceso Main.
+//
+// Rutas actuales (calculadas en electron/main.js, ver seccion 8.2 de PROYECT_SPEC.md):
+//   Desarrollo: process.cwd()/data/consultorio.db
+//   Produccion: app.getPath('userData')/database/consultorio.db
 
 // Version de esquema esperada por el codigo actual (ver seccion 8.3).
-const CURRENT_SCHEMA_VERSION = 2
+export const CURRENT_SCHEMA_VERSION = 2
 
 // Fechas almacenadas como TEXT en formato ISO-8601 UTC (YYYY-MM-DDTHH:MM:SS.SSSZ),
 // generado por SQLite con STRFTIME para no depender del reloj/formato de Node.
 const ISO_NOW = "STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now')"
 
-const migrations = [
+// Lista ordenada de migraciones. Se exporta (congelada) solo para que las pruebas
+// puedan reconstruir versiones intermedias del esquema, p. ej. una BD en v1.
+export const migrations = Object.freeze([
   {
     version: 1,
     run: (db) => {
@@ -109,45 +99,94 @@ const migrations = [
       `)
     }
   }
-]
+])
 
-function runMigrations(db) {
+// Aplica, en orden, las migraciones de `list` con version mayor que la guardada en
+// PRAGMA user_version. Cada migracion corre en su propia transaccion junto con el
+// cambio de user_version: si falla, se revierte entera (ni tablas parciales ni
+// version adelantada) y las migraciones anteriores ya confirmadas se conservan.
+// Una BD con user_version mayor que CURRENT_SCHEMA_VERSION la creo una version mas
+// nueva de la app: se rechaza sin tocarla.
+export function runMigrations(db, list = migrations) {
   const storedVersion = db.pragma('user_version', { simple: true })
 
-  const pending = migrations
+  if (storedVersion > CURRENT_SCHEMA_VERSION) {
+    throw new Error(
+      `La base de datos tiene la version de esquema ${storedVersion}, mas nueva que la ` +
+        `soportada por esta aplicacion (${CURRENT_SCHEMA_VERSION}). Actualiza la aplicacion.`
+    )
+  }
+
+  for (const migration of list) {
+    if (!Number.isSafeInteger(migration.version) || migration.version < 1) {
+      throw new Error(`Version de migracion invalida: ${migration.version}`)
+    }
+  }
+
+  const pending = list
     .filter((migration) => migration.version > storedVersion)
     .sort((a, b) => a.version - b.version)
 
   for (const migration of pending) {
-    migration.run(db)
-    db.pragma(`user_version = ${migration.version}`)
+    const apply = db.transaction(() => {
+      migration.run(db)
+      db.pragma(`user_version = ${migration.version}`)
+    })
+    apply()
   }
 }
 
 let dbInstance = null
+let dbPath = null
 
-export function getDatabase() {
+// Abre (o crea) la BD en filePath, activa WAL y claves foraneas y migra. La
+// instancia solo queda disponible para getDatabase() si todo termina bien; si algo
+// falla (archivo corrupto, version futura, migracion con error) se cierra el
+// handle y se relanza el error, sin dejar una conexion a medias.
+export function initDatabase(filePath) {
   if (dbInstance) {
-    return dbInstance
+    throw new Error('La base de datos ya esta inicializada. Llama a closeDatabase() antes.')
+  }
+  if (typeof filePath !== 'string' || filePath.trim() === '') {
+    throw new Error('initDatabase(filePath) requiere la ruta del archivo de la base de datos.')
   }
 
-  const dbPath = resolveDatabasePath()
-  mkdirSync(dirname(dbPath), { recursive: true })
+  mkdirSync(dirname(filePath), { recursive: true })
 
-  dbInstance = new Database(dbPath)
-  dbInstance.pragma('journal_mode = WAL')
-  dbInstance.pragma('foreign_keys = ON')
+  const db = new Database(filePath)
+  try {
+    db.pragma('journal_mode = WAL')
+    db.pragma('foreign_keys = ON')
+    runMigrations(db)
+  } catch (error) {
+    db.close()
+    throw error
+  }
 
-  runMigrations(dbInstance)
-
+  dbInstance = db
+  dbPath = filePath
   return dbInstance
+}
+
+export function getDatabase() {
+  if (!dbInstance) {
+    throw new Error('La base de datos no esta inicializada. Llama a initDatabase(filePath) antes.')
+  }
+  return dbInstance
+}
+
+// Ruta del archivo de la BD abierta. Lanza un error si no esta inicializada.
+export function getDatabasePath() {
+  if (!dbInstance) {
+    throw new Error('La base de datos no esta inicializada. Llama a initDatabase(filePath) antes.')
+  }
+  return dbPath
 }
 
 export function closeDatabase() {
   if (dbInstance) {
     dbInstance.close()
     dbInstance = null
+    dbPath = null
   }
 }
-
-export { CURRENT_SCHEMA_VERSION }
