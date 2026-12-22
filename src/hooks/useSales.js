@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as salesService from '../services/salesService'
 
+export const SALES_PAGE_SIZE = 50
+
 export function useSales() {
   const [sales, setSales] = useState([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [reloadKey, setReloadKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
@@ -10,32 +15,45 @@ export function useSales() {
   const [itemsBySale, setItemsBySale] = useState({})
   const [loadingItemsFor, setLoadingItemsFor] = useState(null)
 
-  const loadSales = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    const result = await salesService.getAll()
-    if (result.success) {
-      setSales(result.data)
-    } else {
-      setError(result.message)
-    }
-    setLoading(false)
-  }, [])
-
+  // Recarga la pagina actual (los cambios de pagina y las recargas pasan por este efecto).
   useEffect(() => {
     let active = true
-    salesService.getAll().then((result) => {
-      if (!active) return
-      if (result.success) {
-        setSales(result.data)
-      } else {
-        setError(result.message)
-      }
-      setLoading(false)
-    })
+    salesService
+      .getPage({ limit: SALES_PAGE_SIZE, offset: (page - 1) * SALES_PAGE_SIZE })
+      .then((result) => {
+        if (!active) return
+        if (!result.success) {
+          setError(result.message)
+          setLoading(false)
+          return
+        }
+        const lastPage = Math.max(1, Math.ceil(result.data.total / SALES_PAGE_SIZE))
+        if (page > lastPage) {
+          // La pagina quedo vacia (p. ej. se anulo su ultima venta): volver a la anterior.
+          setPage(lastPage)
+          return
+        }
+        setSales(result.data.items)
+        setTotal(result.data.total)
+        setLoading(false)
+      })
     return () => {
       active = false
     }
+  }, [page, reloadKey])
+
+  const goToPage = useCallback((nextPage) => {
+    setLoading(true)
+    setError(null)
+    setPage(nextPage)
+  }, [])
+
+  // Recarga la pagina actual; con goFirst vuelve a la primera (lo mas reciente).
+  const loadSales = useCallback((goFirst = false) => {
+    setLoading(true)
+    setError(null)
+    if (goFirst) setPage(1)
+    setReloadKey((key) => key + 1)
   }, [])
 
   const createSale = useCallback(
@@ -55,7 +73,7 @@ export function useSales() {
         setSuccessMessage(
           `Venta registrada: ${itemCount} producto(s) por un total de $${total.toLocaleString('es-CO')}.`
         )
-        await loadSales()
+        loadSales(true)
         return true
       }
       setError(result.message)
@@ -74,7 +92,7 @@ export function useSales() {
 
       if (result.success) {
         setSuccessMessage('Venta anulada correctamente. El stock fue restaurado.')
-        await loadSales()
+        loadSales()
         return true
       }
       setError(result.message)
@@ -98,8 +116,15 @@ export function useSales() {
     [itemsBySale]
   )
 
+  const totalPages = Math.max(1, Math.ceil(total / SALES_PAGE_SIZE))
+
   return {
     sales,
+    total,
+    page,
+    pageSize: SALES_PAGE_SIZE,
+    totalPages,
+    goToPage,
     loading,
     submitting,
     error,
@@ -109,6 +134,6 @@ export function useSales() {
     itemsBySale,
     loadingItemsFor,
     loadSaleItems,
-    refresh: loadSales
+    refresh: () => loadSales()
   }
 }

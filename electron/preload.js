@@ -20,7 +20,7 @@ const api = {
       ipcRenderer.invoke('inventory:movements:registerEntry', productId, quantity),
     registerExit: (productId, quantity) =>
       ipcRenderer.invoke('inventory:movements:registerExit', productId, quantity),
-    getAll: () => ipcRenderer.invoke('inventory:movements:getAll'),
+    getPage: (options) => ipcRenderer.invoke('inventory:movements:getPage', options),
     getByProduct: (productId) => ipcRenderer.invoke('inventory:movements:getByProduct', productId)
   },
   dashboard: {
@@ -39,7 +39,7 @@ const api = {
   sales: {
     create: (payload) => ipcRenderer.invoke('sales:create', payload),
     cancel: (saleId) => ipcRenderer.invoke('sales:cancel', saleId),
-    getAll: () => ipcRenderer.invoke('sales:getAll'),
+    getPage: (options) => ipcRenderer.invoke('sales:getPage', options),
     getItems: (saleId) => ipcRenderer.invoke('sales:getItems', saleId),
     getSummary: (filters) => ipcRenderer.invoke('sales:getSummary', filters),
     getTopProducts: (filters) => ipcRenderer.invoke('sales:getTopProducts', filters)

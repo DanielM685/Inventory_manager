@@ -2,6 +2,7 @@ import { useProducts } from '../hooks/useProducts'
 import { useMovements } from '../hooks/useMovements'
 import MovementForm from '../components/MovementForm'
 import MovementHistoryTable from '../components/MovementHistoryTable'
+import Pagination from '../components/Pagination'
 import Alert from '../components/Alert'
 
 function Movements() {
@@ -11,8 +12,20 @@ function Movements() {
     error: productsError,
     refresh: refreshProducts
   } = useProducts()
-  const { movements, loading, submitting, error, successMessage, registerEntry, registerExit } =
-    useMovements()
+  const {
+    movements,
+    total,
+    page,
+    pageSize,
+    totalPages,
+    goToPage,
+    loading,
+    submitting,
+    error,
+    successMessage,
+    registerEntry,
+    registerExit
+  } = useMovements()
 
   async function handleEntry(productId, quantity) {
     const success = await registerEntry(productId, quantity)
@@ -98,9 +111,7 @@ function Movements() {
             </p>
           </div>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-            {loading
-              ? 'Cargando...'
-              : `${movements.length} ${movements.length === 1 ? 'movimiento' : 'movimientos'}`}
+            {loading ? 'Cargando...' : `${total} ${total === 1 ? 'movimiento' : 'movimientos'}`}
           </span>
         </div>
         <div className="p-4">
@@ -112,6 +123,14 @@ function Movements() {
             <MovementHistoryTable movements={movements} />
           )}
         </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          pageSize={pageSize}
+          onPageChange={goToPage}
+          disabled={loading}
+        />
       </section>
     </div>
   )

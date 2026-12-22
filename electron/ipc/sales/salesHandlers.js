@@ -12,8 +12,8 @@ export function registerSalesHandlers() {
     handleResult((saleId) => salesService.cancelSale(saleId))
   )
   ipcMain.handle(
-    'sales:getAll',
-    handleResult(() => salesService.getAllSales())
+    'sales:getPage',
+    handleResult((options) => salesService.getSalesPage(options ?? {}))
   )
   ipcMain.handle(
     'sales:getItems',
