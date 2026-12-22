@@ -19,7 +19,8 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 
 - **Lint:** `npm run lint` · **Formato:** `npm run format` (reescribe todo el repo).
 - **Empaquetado adicional:** `npm run build:unpack`, `build:mac`, `build:linux`.
-- **Tests:** `npm test` (`node:test` con el Node de Electron mediante `scripts/electron-node.mjs`; pruebas en `test/**/*.test.mjs`). *(Pendiente del bloque 5b: `npm run seed:dev`.)*
+- **Tests:** `npm test` (`node:test` con el Node de Electron mediante `scripts/electron-node.mjs`; pruebas en `test/**/*.test.mjs`).
+- **Datos de prueba:** `npm run seed:dev` llena `data/consultorio.db` del worktree (15 productos, 160 movimientos, 60 ventas). Se niega si la BD ya existe, salvo con `--force`.
 
 ## Mapa de carpetas
 

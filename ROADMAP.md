@@ -182,29 +182,29 @@ Ambos dominios importan desde aquí. Así se cumple `VENTAS_SPEC.md` §2.2: `sal
 
 Las Olas 2 y siguientes pueden usar `test/helpers/tempDb.mjs` pero no modificarlo. Si necesitan otra utilidad, la crean dentro de su propio archivo de prueba.
 
-### [ ] 3. Inventario: enteros y movimientos recientes (#8, #10)
+### [x] 3. Inventario: enteros y movimientos recientes (#8, #10)
 - **Worktree:** `inv-inventory` · rama `fix/inventory-contracts`
 - **Archivos:** `backend/modules/inventory/inventoryService.js`, `backend/modules/inventory/dashboardService.js`, `backend/modules/inventory/movementRepository.js`, `backend/modules/inventory/productRepository.js`, `electron/ipc/inventory/productHandlers.js`, `test/inventory.test.mjs` (nuevo).
 - **Agente:** Antigravity · Neon · medio. Antes de fusionar: revisión de C3 con Claude Code · Sonnet · bajo (regla 9).
 - **Contrato que define:** C3. **Usa:** C1 y C2.
 - **Tareas:**
-  - [ ] Pasar cantidades, mínimos, costos y precios por `toInteger` (C2) antes de comprobar el rango. Importar `ValidationError` desde `backend/shared/validation.js` y volver a exportarlo, para no romper importaciones.
-  - [ ] Añadir `movementRepository.countSince(isoTimestamp)` y aplicar C3 en `getSummary()`.
-  - [ ] Formatear con Prettier los 5 archivos.
+  - [x] Pasar cantidades, mínimos, costos y precios por `toInteger` (C2) antes de comprobar el rango. Importar `ValidationError` desde `backend/shared/validation.js` y volver a exportarlo, para no romper importaciones.
+  - [x] Añadir `movementRepository.countSince(isoTimestamp)` y aplicar C3 en `getSummary()`.
+  - [x] Formatear con Prettier los 5 archivos.
 - **Verificación:**
   - `npm test` (`inventory.test.mjs`): `1.5` y `''` se rechazan y `'3'` se acepta. Una salida mayor que el stock se rechaza sin cambiar nada. No se puede eliminar un producto con movimientos. `recentMovementsCount` vale 12 después de 12 movimientos.
   - `npx eslint` sobre el perímetro sin problemas.
 
-### [ ] 4. Ventas: enteros, fechas y filtros (#10 y omisiones de la auditoría)
+### [x] 4. Ventas: enteros, fechas y filtros (#10 y omisiones de la auditoría)
 - **Worktree:** `inv-sales-api` · rama `fix/sales-contracts`
 - **Archivos:** `backend/modules/sales/salesService.js`, `backend/modules/sales/salesRepository.js`, `electron/ipc/sales/salesHandlers.js`, `test/sales.test.mjs` (nuevo).
 - **Agente:** Antigravity · Neon · alto. Esfuerzo alto porque las pruebas de atomicidad y anulación protegen el stock y el historial existentes.
 - **Usa:** C1 y C2. **No edita** repositories de `inventory` (C3).
 - **Tareas:**
-  - [ ] Cantidades y precios por `toInteger`. Usar el `ValidationError` compartido.
-  - [ ] `sale_date` debe pasar `isIsoDate`. Hoy se acepta cualquier texto que entienda `Date.parse`, lo que rompe la comparación de texto de los reportes.
-  - [ ] Filtros de reportes: `from` y `to` vacíos o `isIsoDate`. Si `from > to`, lanzar `ValidationError`. `limit` entero entre 1 y 100 (por defecto 10). Hoy `-1` en SQLite significa sin límite.
-  - [ ] Formatear con Prettier los 3 archivos.
+  - [x] Cantidades y precios por `toInteger`. Usar el `ValidationError` compartido.
+  - [x] `sale_date` debe pasar `isIsoDate`. Hoy se acepta cualquier texto que entienda `Date.parse`, lo que rompe la comparación de texto de los reportes.
+  - [x] Filtros de reportes: `from` y `to` vacíos o `isIsoDate`. Si `from > to`, lanzar `ValidationError`. `limit` entero entre 1 y 100 (por defecto 10). Hoy `-1` en SQLite significa sin límite.
+  - [x] Formatear con Prettier los 3 archivos.
 - **Verificación:**
   - `npm test` (`sales.test.mjs`) cubre estos casos:
     - Una venta de 2 líneas descuenta stock y crea 2 salidas.
@@ -215,15 +215,15 @@ Las Olas 2 y siguientes pueden usar `test/helpers/tempDb.mjs` pero no modificarl
     - `getSummary` suma correctamente.
   - `npx eslint` sobre el perímetro sin problemas.
 
-### [ ] 5. Backups: nombres únicos, rotación y listado (#9, parte 1)
+### [x] 5. Backups: nombres únicos, rotación y listado (#9, parte 1)
 - **Worktree:** `inv-backup` · rama `fix/backup-rotation`
 - **Archivos:** `backend/backup/backupService.js`, `electron/ipc/backupHandlers.js` (solo formato), `test/backup.test.mjs` (nuevo).
 - **Agente:** Claude Code · Sonnet · medio. La rotación borra archivos: un patrón mal escrito destruye backups reales.
 - **Contrato que define:** C4. **Usa:** C1.
 - **Tareas:**
-  - [ ] Nombres con segundos y sufijo si hay colisión. `findMostRecentBackup` usa el patrón de C4.
-  - [ ] `listBackups()` y rotación con `BACKUP_RETENTION_COUNT = 30`, aplicada después de cada backup correcto.
-  - [ ] Formatear con Prettier `backupHandlers.js`.
+  - [x] Nombres con segundos y sufijo si hay colisión. `findMostRecentBackup` usa el patrón de C4.
+  - [x] `listBackups()` y rotación con `BACKUP_RETENTION_COUNT = 30`, aplicada después de cada backup correcto.
+  - [x] Formatear con Prettier `backupHandlers.js`.
 - **Verificación:**
   - `npm test` (`backup.test.mjs`, carpeta temporal con `configureBackupsDir`):
     - Dos backups en el mismo minuto generan dos archivos.
@@ -233,15 +233,15 @@ Las Olas 2 y siguientes pueden usar `test/helpers/tempDb.mjs` pero no modificarl
     - El backup automático se omite si hay uno de menos de 24 h.
   - `npx eslint` sobre el perímetro sin problemas.
 
-### [ ] 5b. Datos de prueba para desarrollo (`seed:dev`)
+### [x] 5b. Datos de prueba para desarrollo (`seed:dev`)
 - **Worktree:** `inv-seed` · rama `chore/dev-seed`
 - **Archivos:** `scripts/seed-dev-db.mjs` (nuevo), `package.json` (solo el script `seed:dev`).
 - **Agente:** OpenCode.
 - **Usa:** C1 y `scripts/electron-node.mjs` (bloque 1), sin modificarlos. Llama a los servicios con sus firmas actuales, que los bloques 3 y 4 no cambian. Usa solo enteros y fechas `YYYY-MM-DD`, así que también funciona con la validación nueva.
 - **Tareas:**
-  - [ ] Añadir el script `"seed:dev": "node scripts/electron-node.mjs scripts/seed-dev-db.mjs"`.
-  - [ ] El seed inicializa la BD con `initDatabase(join(process.cwd(), 'data', 'consultorio.db'))`. Se niega a seguir si el archivo ya existe, salvo con `--force`, y nunca usa otra ruta.
-  - [ ] Generar con los servicios reales (`createProduct`, `registerEntry`, `registerExit`, `createSale`):
+  - [x] Añadir el script `"seed:dev": "node scripts/electron-node.mjs scripts/seed-dev-db.mjs"`.
+  - [x] El seed inicializa la BD con `initDatabase(join(process.cwd(), 'data', 'consultorio.db'))`. Se niega a seguir si el archivo ya existe, salvo con `--force`, y nunca usa otra ruta.
+  - [x] Generar con los servicios reales (`createProduct`, `registerEntry`, `registerExit`, `createSale`):
     - 15 productos.
     - 100 movimientos directos.
     - 60 ventas de 1 línea, con `sale_date` repartida en los últimos 30 días. Cada venta crea además su salida, así que habrá **160 movimientos** en total.
@@ -250,9 +250,9 @@ Las Olas 2 y siguientes pueden usar `test/helpers/tempDb.mjs` pero no modificarl
   - En el worktree, `npm run seed:dev` termina sin errores. Al repetirlo, se niega.
   - `node scripts/electron-node.mjs -e "const D=require('better-sqlite3');const db=new D('data/consultorio.db');console.log(db.prepare('SELECT (SELECT COUNT(*) FROM products) p,(SELECT COUNT(*) FROM movements) m,(SELECT COUNT(*) FROM sales) s,(SELECT COUNT(*) FROM products WHERE quantity<=minimum_quantity) low').get())"` → `{ p: 15, m: 160, s: 60, low: 3 }`.
   - `npx eslint scripts/seed-dev-db.mjs` sin problemas.
-- **Al fusionar (en `main`):** añadir `npm run seed:dev` a la sección «Desarrollo» de `AGENTS.md`.
+- **Al fusionar (en `main`):** añadir `npm run seed:dev` a la sección «Desarrollo» de `AGENTS.md`. Hecho el 2026-12-21.
 
-**Al cerrar la Ola 2 (en `main`):** `npx eslint backend electron scripts test` sin problemas.
+**Al cerrar la Ola 2 (en `main`):** `npx eslint backend electron scripts test` sin problemas. Hecho el 2026-12-21: 78 pruebas pasan y `npm run build` es correcto.
 
 ---
 
@@ -492,5 +492,5 @@ Correcciones aplicadas en `main` el 2026-12-21, antes de la Ola 1:
 
 Pendientes:
 - [x] **Al fusionar el bloque 1:** sustituir la línea «Tests» (marcada como pendiente) por `npm test`. Hecho el 2026-12-21.
-- **Al fusionar el bloque 5b:** añadir `npm run seed:dev`.
+- [x] **Al fusionar el bloque 5b:** añadir `npm run seed:dev`. Hecho el 2026-12-21.
 - **Bloque 14:** añadir al mapa `backend/shared/`, `scripts/`, `test/` y `Pagination.jsx`.
