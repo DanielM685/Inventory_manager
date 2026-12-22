@@ -449,12 +449,16 @@ Notas del cierre:
 
 ## Bloque sin ola (bloqueado hasta recibir el recurso)
 
-### [ ] 15. Icono propio (#15)
+### [x] 15. Icono propio (#15)
 - **Worktree:** `inv-icon` · rama `chore/app-icon`
 - **Archivos:** `build/icon.ico`, `build/icon.png`, `build/icon.icns`, `resources/icon.png`. Ningún otro bloque los toca, así que puede correr junto a cualquier ola.
 - **Agente:** OpenCode.
 - **Requiere:** un logo del consultorio (PNG de 1024×1024).
 - **Verificación:** `npm run build:win`; el instalador y el acceso directo muestran el icono nuevo.
+
+**Al fusionar (en `main`):** hecho el 2026-12-21, sin conflictos. Solo cambian los cuatro archivos del perímetro. `build/icon.png` y `resources/icon.png` son el mismo PNG de 1024×1024. `icon.ico` tiene 6 tamaños, de 16 a 256, e `icon.icns` va de 16 a 1024. `npm run build:win` es correcto, y el icono extraído de `Inventario Consultorio.exe` y del instalador es el nuevo.
+- **Observación:** el PNG tiene fondo blanco opaco y el logo ocupa alrededor de la mitad del lienzo, así que a 16 y 32 px (barra de tareas, accesos directos) se ve pequeño y sobre un cuadro blanco. Si molesta, regenerar los iconos con fondo transparente y el logo recortado a ~80 % del lienzo.
+- **Pendiente:** confirmar el icono del acceso directo después de instalar, junto con las comprobaciones en Windows del Cierre.
 
 ---
 
