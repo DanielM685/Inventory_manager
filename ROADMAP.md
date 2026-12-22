@@ -380,7 +380,7 @@ Notas del cierre:
 Notas del cierre:
 - Bloque 10: los `-wal`, `-shm` y `-journal` de la BD se borran **antes** del `rename`, no después. Así un fallo todavía se puede revertir y nunca se aplica un `-wal` viejo sobre el archivo restaurado. La validación deja la copia en `journal_mode = DELETE`. Un candado impide dos restauraciones a la vez, y no se permite restaurar desde la BD en uso ni exportar sobre ella. `exportCopy` usa `db.backup` sobre un temporal y luego lo renombra.
 - Bloque 10: `backupHandlers.js` envuelve `handleResult` con `handleWithWindow` para que los diálogos sean modales sobre la ventana que llama. `ipcResult.js` no se tocó.
-- Pendiente: la prueba manual del bloque 10 con `npm run start` (crear backup → crear producto → `restore` → reinicio sin el producto). La restauración y el rollback están cubiertos por `restore.test.mjs`, pero `app.relaunch()` no se ha probado en la app.
+- Prueba manual del bloque 10: hecha el 2026-12-21 con `npm run start` y una BD de `seed:dev` (los comandos se ejecutaron por CDP en la consola del renderer). `createManual()` creó el backup y después se creó un producto (16 productos). `restore(fileName)` devolvió `{ restored: true, safetyBackup }`, la app se reinició sola (renderer nuevo) y el producto ya no estaba (15 productos). El backup de seguridad aparece en `list()`.
 
 ---
 
