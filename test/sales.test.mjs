@@ -10,7 +10,7 @@ import {
   ValidationError,
   cancelSale,
   createSale,
-  getAllSales,
+  getSalesPage,
   getSaleItems,
   getSummary,
   getTopProducts
@@ -93,7 +93,7 @@ describe('salesService: createSale y atomicidad', () => {
     assert.equal(productRepository.findById(p1.id).quantity, 7)
     assert.equal(productRepository.findById(p2.id).quantity, 6)
 
-    const movements = movementRepository.findAll()
+    const movements = movementRepository.findPage({ limit: 50, offset: 0 })
     assert.equal(movements.length, 2)
     const movById = new Map(movements.map((m) => [m.id, m]))
     assert.equal(movById.get(items[0].movement_id).type, 'EXIT')
@@ -103,10 +103,11 @@ describe('salesService: createSale y atomicidad', () => {
     assert.equal(movById.get(items[1].movement_id).quantity, 2)
     assert.equal(movById.get(items[1].movement_id).product_id, p2.id)
 
-    const allSales = getAllSales()
-    assert.equal(allSales.length, 1)
-    assert.equal(allSales[0].item_count, 2)
-    assert.equal(allSales[0].total, 3 * 1600 + 2 * 4800)
+    const salesPage = getSalesPage()
+    assert.equal(salesPage.total, 1)
+    assert.equal(salesPage.items.length, 1)
+    assert.equal(salesPage.items[0].item_count, 2)
+    assert.equal(salesPage.items[0].total, 3 * 1600 + 2 * 4800)
     assert.equal(getSaleItems(sale.id).length, 2)
 
     // Cambiar cost_price del producto despues no altera unit_cost historico.
@@ -260,8 +261,8 @@ describe('salesService: cancelSale', () => {
 
     assert.equal(productRepository.findById(p1.id).quantity, 6)
     assert.equal(productRepository.findById(p2.id).quantity, 4)
-    assert.equal(movementRepository.findAll().length, 4)
-    assert.equal(getAllSales().length, 2)
+    assert.equal(movementRepository.countAll(), 4)
+    assert.equal(getSalesPage().total, 2)
 
     const result = cancelSale(targetSale.sale.id)
     assert.equal(result, true)

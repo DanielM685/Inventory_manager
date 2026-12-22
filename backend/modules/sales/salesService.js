@@ -234,10 +234,6 @@ export function cancelSale(saleId) {
   return run(saleId)
 }
 
-export function getAllSales() {
-  return salesRepository.findAll()
-}
-
 export function getSalesPage(options = {}) {
   const { limit, offset } = options ?? {}
   const validLimit = normalizePageLimit(limit)

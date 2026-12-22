@@ -3,11 +3,10 @@ import assert from 'node:assert/strict'
 import { ValidationError } from '../backend/shared/validation.js'
 import {
   createProduct,
-  getMovementHistory,
   getMovementHistoryPage,
   registerEntry
 } from '../backend/modules/inventory/inventoryService.js'
-import { createSale, getAllSales, getSalesPage } from '../backend/modules/sales/salesService.js'
+import { createSale, getSalesPage } from '../backend/modules/sales/salesService.js'
 import { createTempDb } from './helpers/tempDb.mjs'
 
 describe('Paginacion de movimientos: inventoryService.getMovementHistoryPage (C6)', () => {
@@ -82,10 +81,15 @@ describe('Paginacion de movimientos: inventoryService.getMovementHistoryPage (C6
       expectedIds
     )
 
-    // Columnas coinciden con las de getMovementHistory(), incluyendo product_name.
-    const fullHistory = getMovementHistory()
-    assert.equal(fullHistory.length, 120)
-    assert.deepEqual(Object.keys(page1.items[0]).sort(), Object.keys(fullHistory[0]).sort())
+    // Conserva las columnas esperadas de cada movimiento, incluyendo product_name.
+    assert.deepEqual(Object.keys(page1.items[0]).sort(), [
+      'created_at',
+      'id',
+      'product_id',
+      'product_name',
+      'quantity',
+      'type'
+    ])
     assert.equal(page1.items[0].product_name, 'Jeringa')
   })
 
@@ -147,7 +151,7 @@ describe('Paginacion de ventas: salesService.getSalesPage (C6)', () => {
     })
   })
 
-  it('pagina ventas sin solaparse, mantiene columnas item_count/total, orden estable y total coincide con getAllSales().length', () => {
+  it('pagina ventas sin solaparse, mantiene columnas item_count/total, orden estable y total exacto', () => {
     const p1 = createProduct({ name: 'Crema', quantity: 200, cost_price: 1000, sale_price: 2500 })
     const p2 = createProduct({ name: 'Gel', quantity: 200, cost_price: 2000, sale_price: 4000 })
 
@@ -180,15 +184,13 @@ describe('Paginacion de ventas: salesService.getSalesPage (C6)', () => {
       .prepare("UPDATE sales SET created_at = '2026-05-03T12:00:00.000Z' WHERE sale_date = ?")
       .run('2026-05-03')
 
-    const allSales = getAllSales()
     const page1 = getSalesPage({ limit: 3, offset: 0 })
     const page2 = getSalesPage({ limit: 3, offset: 3 })
     const page3 = getSalesPage({ limit: 3, offset: 6 })
 
-    assert.equal(page1.total, allSales.length)
-    assert.equal(page2.total, allSales.length)
-    assert.equal(page3.total, allSales.length)
     assert.equal(page1.total, 7)
+    assert.equal(page2.total, 7)
+    assert.equal(page3.total, 7)
 
     assert.equal(page1.items.length, 3)
     assert.equal(page2.items.length, 3)
@@ -213,8 +215,14 @@ describe('Paginacion de ventas: salesService.getSalesPage (C6)', () => {
       ]
     )
 
-    // Conserva las columnas actuales de getAllSales (item_count, total, etc.).
-    assert.deepEqual(Object.keys(combined[0]).sort(), Object.keys(allSales[0]).sort())
+    // Conserva las columnas esperadas de cada venta (item_count, total, etc.).
+    assert.deepEqual(Object.keys(combined[0]).sort(), [
+      'created_at',
+      'id',
+      'item_count',
+      'sale_date',
+      'total'
+    ])
 
     // Venta idx 6 (par): 2 lineas -> 2*2500 + 1*4000 = 9000.
     assert.equal(combined[0].item_count, 2)

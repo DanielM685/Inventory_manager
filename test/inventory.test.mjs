@@ -6,7 +6,7 @@ import {
   createProduct,
   deleteProduct,
   getAllProducts,
-  getMovementHistory,
+  getMovementHistoryPage,
   getProductById,
   registerEntry,
   registerExit,
@@ -152,7 +152,7 @@ describe('inventoryService: validacion de enteros y ValidationError compartido',
     }
 
     assert.equal(getProductById(product.id).quantity, 10)
-    assert.equal(getMovementHistory().length, 0)
+    assert.equal(getMovementHistoryPage().total, 0)
   })
 
   it('conserva los mensajes de rango para negativos en createProduct', () => {
@@ -195,7 +195,7 @@ describe('inventoryService: reglas de stock y eliminacion', () => {
     })
 
     assert.equal(getProductById(product.id).quantity, 5)
-    assert.equal(getMovementHistory().length, 0)
+    assert.equal(getMovementHistoryPage().total, 0)
   })
 
   it('impide eliminar un producto con movimientos y permite eliminar uno sin movimientos', () => {
@@ -269,6 +269,28 @@ describe('dashboardService y movementRepository.countSince (C3)', () => {
     assert.equal(movementRepository.countSince(threeDaysAgo), 1)
     assert.equal(movementRepository.countSince(tenDaysAgo), 2)
     assert.equal(movementRepository.countSince(recentMovement.created_at), 1)
+  })
+
+  it('findRecent y findByProductId desempatan por movements.id DESC cuando created_at coincide', () => {
+    const product = createProduct({ name: 'Jeringa', quantity: 0 })
+
+    const m1 = registerEntry(product.id, 1).movement
+    const m2 = registerEntry(product.id, 2).movement
+    const m3 = registerEntry(product.id, 3).movement
+
+    tmp.db.prepare("UPDATE movements SET created_at = '2026-05-01T10:00:00.000Z'").run()
+
+    const recent = movementRepository.findRecent(10)
+    assert.deepEqual(
+      recent.map((m) => m.id),
+      [m3.id, m2.id, m1.id]
+    )
+
+    const byProduct = movementRepository.findByProductId(product.id)
+    assert.deepEqual(
+      byProduct.map((m) => m.id),
+      [m3.id, m2.id, m1.id]
+    )
   })
 })
 
@@ -392,7 +414,7 @@ describe('inventoryService: topes de cantidades y montos (N5)', () => {
     })
 
     assert.equal(getProductById(product.id).quantity, 10)
-    assert.equal(getMovementHistory().length, 0)
+    assert.equal(getMovementHistoryPage().total, 0)
   })
 
   it('rechaza una entrada que haria pasar el stock resultante del tope sin cambios en la BD', () => {
@@ -404,12 +426,12 @@ describe('inventoryService: topes de cantidades y montos (N5)', () => {
     })
 
     assert.equal(getProductById(product.id).quantity, MAX_QUANTITY - 10)
-    assert.equal(getMovementHistory().length, 0)
+    assert.equal(getMovementHistoryPage().total, 0)
 
     // Llegar exactamente al tope si esta permitido; 1 unidad mas vuelve a rechazarse.
     const atCap = registerEntry(product.id, 10)
     assert.equal(atCap.product.quantity, MAX_QUANTITY)
-    assert.equal(getMovementHistory().length, 1)
+    assert.equal(getMovementHistoryPage().total, 1)
 
     assert.throws(() => registerEntry(product.id, 1), {
       name: 'ValidationError',
@@ -417,6 +439,6 @@ describe('inventoryService: topes de cantidades y montos (N5)', () => {
     })
 
     assert.equal(getProductById(product.id).quantity, MAX_QUANTITY)
-    assert.equal(getMovementHistory().length, 1)
+    assert.equal(getMovementHistoryPage().total, 1)
   })
 })

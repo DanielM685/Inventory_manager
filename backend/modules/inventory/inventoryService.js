@@ -244,10 +244,6 @@ export function registerExit(productId, quantity) {
   return run(productId, quantity)
 }
 
-export function getMovementHistory() {
-  return movementRepository.findAll()
-}
-
 export function getMovementHistoryPage(options = {}) {
   const { limit, offset } = options ?? {}
   const validLimit = normalizePageLimit(limit)
