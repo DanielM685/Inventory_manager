@@ -6,7 +6,8 @@ function formatPercent(ratio) {
   return `${(ratio * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })}%`
 }
 
-const CARD_BASE = 'relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm'
+const CARD_BASE =
+  'relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm'
 const CARD_LABEL = 'text-xs font-medium uppercase tracking-wide text-slate-500'
 const CARD_VALUE = 'mt-2 text-2xl font-semibold tabular-nums leading-tight'
 const CARD_HINT = 'mt-1 truncate text-xs tabular-nums text-slate-500'
