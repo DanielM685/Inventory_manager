@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import PropTypes from 'prop-types'
 
 function MovementForm({
   title,
@@ -90,6 +89,8 @@ function MovementForm({
         <input
           type="number"
           min="1"
+          step="1"
+          inputMode="numeric"
           value={quantity}
           onChange={(e) => setQuantity(e.target.value)}
           placeholder="0"
@@ -110,22 +111,6 @@ function MovementForm({
       </div>
     </form>
   )
-}
-
-MovementForm.propTypes = {
-  title: PropTypes.string.isRequired,
-  actionLabel: PropTypes.string.isRequired,
-  savingLabel: PropTypes.string.isRequired,
-  products: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
-      name: PropTypes.string.isRequired,
-      quantity: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired
-    })
-  ).isRequired,
-  submitting: PropTypes.bool.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  variant: PropTypes.oneOf(['entry', 'exit']).isRequired
 }
 
 export default MovementForm
