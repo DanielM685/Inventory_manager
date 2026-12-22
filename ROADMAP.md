@@ -429,15 +429,21 @@ Notas del cierre:
 
 ## Ola 6 — Documentación
 
-### [ ] 14. README, manual y AGENTS (#14)
+### [x] 14. README, manual y AGENTS (#14)
 - **Worktree:** `inv-docs` · rama `docs/sales-restore-tests`
 - **Archivos:** `README.md`, `MANUAL_USUARIO.md`, `AGENTS.md`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] `README.md`: dominio `sales`, estructura real (`backend/shared`, `scripts/`, `test/`), rutas de datos en desarrollo y producción, y `npm test` / `npm run seed:dev`.
-  - [ ] `MANUAL_USUARIO.md`: ventas, precios y costos, anulación, reportes, restauración y copia en otro disco.
-  - [ ] `AGENTS.md`: añadir al mapa `backend/shared/`, `scripts/`, `test/` y `src/components/Pagination.jsx`. Confirmar que `npm test` y `npm run seed:dev` ya figuran (se añaden al fusionar los bloques 1 y 5b).
+  - [x] `README.md`: dominio `sales`, estructura real (`backend/shared`, `scripts/`, `test/`), rutas de datos en desarrollo y producción, y `npm test` / `npm run seed:dev`.
+  - [x] `MANUAL_USUARIO.md`: ventas, precios y costos, anulación, reportes, restauración y copia en otro disco.
+  - [x] `AGENTS.md`: añadir al mapa `backend/shared/`, `scripts/`, `test/` y `src/components/Pagination.jsx`. Confirmar que `npm test` y `npm run seed:dev` ya figuran (se añaden al fusionar los bloques 1 y 5b).
 - **Verificación:** `grep -n "npm test" README.md AGENTS.md` devuelve resultados. Seguir el manual paso a paso con `npm run start` y confirmar que cada botón y pantalla que nombra existen.
+
+**Al cerrar la Ola 6 (en `main`):** hecho el 2026-12-21. La rama se fusionó sin conflictos. Hay 110 pruebas y pasan todas, `npx eslint .` da 0 problemas, `npx prettier --check` sobre los 3 documentos es correcto y `npm run build` es correcto. `grep -n "npm test" README.md AGENTS.md` devuelve `README.md:164` y `AGENTS.md:25`. Agente: OpenCode · `opencode/big-pickle`.
+
+Notas del cierre:
+- Revisión del coordinador: cada botón, pestaña y sección que nombra el manual se comprobó con `grep` en `src/` (Ventas, «Registrar venta», «+ Agregar producto», «Guardar venta», «Ver detalle», «Anular», Reportes «Desde/Hasta», «Copias disponibles», «Restaurar desde archivo…», «Guardar copia en otro disco…», tarjetas del Dashboard, etc.). Se corrigieron tres detalles: la dependencia `sales` → `inventory` en el README, `npm run seed:dev -- --force` y un punto duplicado del Dashboard en el manual.
+- **Pendiente:** el recorrido del manual en la GUI con `npm run start` no se hizo; la verificación fue contra el código fuente. Se puede hacer junto con la prueba manual pendiente de los diálogos nativos de la Ola 5.
 
 ---
 
@@ -506,4 +512,4 @@ Correcciones aplicadas en `main` el 2026-12-21, antes de la Ola 1:
 Pendientes:
 - [x] **Al fusionar el bloque 1:** sustituir la línea «Tests» (marcada como pendiente) por `npm test`. Hecho el 2026-12-21.
 - [x] **Al fusionar el bloque 5b:** añadir `npm run seed:dev`. Hecho el 2026-12-21.
-- **Bloque 14:** añadir al mapa `backend/shared/`, `scripts/`, `test/` y `Pagination.jsx`.
+- [x] **Bloque 14:** añadir al mapa `backend/shared/`, `scripts/`, `test/` y `Pagination.jsx`. Hecho el 2026-12-21.
