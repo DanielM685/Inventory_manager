@@ -23,16 +23,19 @@ export function useSalesReports() {
       salesService.getTopProducts({ ...filters, metric })
     ])
 
-    if (summaryResult.success) {
-      setSummary(summaryResult.data)
-    } else {
-      setError(summaryResult.message)
-    }
+    const errorMessage = !topResult.success
+      ? topResult.message
+      : !summaryResult.success
+        ? summaryResult.message
+        : null
 
-    if (topResult.success) {
-      setTopProducts(topResult.data)
+    if (errorMessage) {
+      setError(errorMessage)
+      setSummary(emptySummary)
+      setTopProducts([])
     } else {
-      setError(topResult.message)
+      setSummary(summaryResult.data)
+      setTopProducts(topResult.data)
     }
 
     setLoading(false)
@@ -47,21 +50,22 @@ export function useSalesReports() {
       salesService.getTopProducts({ ...filters, metric })
     ]).then(([summaryResult, topResult]) => {
       if (!active) return
-      if (summaryResult.success) {
-        setSummary(summaryResult.data)
-      }
+      const errorMessage = !topResult.success
+        ? topResult.message
+        : !summaryResult.success
+          ? summaryResult.message
+          : null
 
-      if (topResult.success) {
+      if (errorMessage) {
+        setError(errorMessage)
+        setSummary(emptySummary)
+        setTopProducts([])
+      } else {
+        setError(null)
+        setSummary(summaryResult.data)
         setTopProducts(topResult.data)
       }
 
-      setError(
-        !topResult.success
-          ? topResult.message
-          : !summaryResult.success
-            ? summaryResult.message
-            : null
-      )
       setLoading(false)
     })
 
