@@ -1,6 +1,7 @@
 # AGENTS.md
 
 ## Stack exacto
+
 - **Shell de escritorio:** Electron 39 (`electron/main.js`, `electron/preload.js`)
 - **UI:** React 19 + React DOM
 - **Estilos:** Tailwind CSS 3 (PostCSS + autoprefixer)
@@ -11,10 +12,12 @@
 - **Empaquetado:** electron-builder 26 · **Lint/Formato:** ESLint 9 + Prettier 3
 
 ## Desarrollo
+
 ```bash
 npm install
 npm run dev
 ```
+
 Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 
 - **Lint:** `npm run lint` · **Formato:** `npm run format` (reescribe todo el repo).
@@ -25,18 +28,21 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 ## Mapa de carpetas
 
 ### Proceso Main / Backend
+
 - `electron/main.js` — ventana principal y registro de handlers.
 - `electron/preload.js` — puente `window.api` (superficie IPC expuesta).
 - `electron/ipc/` — handlers IPC: `system`, `inventory/`, `sales/`, `backup`.
 - `backend/database/` — conexión SQLite y esquema.
+- `backend/shared/` — utilidades compartidas entre dominios (validación).
 - `backend/modules/inventory/` — servicios y repositorios de productos, movimientos y dashboard.
 - `backend/modules/sales/` — repositorio y servicio de ventas.
 - `backend/backup/` — servicio de respaldos.
 
 ### Proceso Renderer / Frontend
+
 - `src/main.jsx`, `src/App.jsx` — entrada y shell de React.
 - `src/pages/` — vistas: Dashboard, Products, Movements, Sales, Backup.
-- `src/components/` — formularios, tablas y reportes.
+- `src/components/` — formularios, tablas, reportes y paginación (`Pagination.jsx`).
 - `src/hooks/` — estado de cada vista; llaman a `src/services/`, nunca a `window.api` directamente.
 - `src/services/` — envoltorios de `window.api`: son los únicos módulos del renderer que lo usan.
 - `src/navigation/` — rutas y barra de navegación.
@@ -44,9 +50,12 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 - `src/index.css` — Tailwind.
 
 ### Otros
+
 - `src/index.html`; configs: `electron.vite.config.mjs`, `tailwind.config.js`, `eslint.config.mjs`.
 - `build/` — recursos de electron-builder (`buildResources`): iconos del instalador (`icon.ico`, `icon.icns`, `icon.png`) y `entitlements.mac.plist`.
 - `resources/` — solo `icon.png`.
+- `scripts/` — utilidades de desarrollo: `electron-node.mjs` (ejecuta Node/Electron para tests y scripts) y `seed-dev-db.mjs` (datos de prueba).
+- `test/` — pruebas automáticas (`node:test`, `*.test.mjs`) y helpers.
 - `data/` (SQLite de desarrollo), `backups/` (backups de desarrollo).
 - `out/` (salida de electron-vite), `dist/` (salida de electron-builder).
 - Documentación: `README.md`, `PROYECT_SPEC.md`, `VENTAS_SPEC.md`, `MANUAL_USUARIO.md`, `AUDIT.md`, `ROADMAP.md`.
