@@ -11,21 +11,17 @@ const SELECT_WITH_PRODUCT = `
   JOIN products ON products.id = movements.product_id
 `
 
-export function findAll() {
-  return getDatabase().prepare(`${SELECT_WITH_PRODUCT} ORDER BY movements.created_at DESC`).all()
-}
-
 export function findByProductId(productId) {
   return getDatabase()
     .prepare(
-      `${SELECT_WITH_PRODUCT} WHERE movements.product_id = ? ORDER BY movements.created_at DESC`
+      `${SELECT_WITH_PRODUCT} WHERE movements.product_id = ? ORDER BY movements.created_at DESC, movements.id DESC`
     )
     .all(productId)
 }
 
 export function findRecent(limit = 10) {
   return getDatabase()
-    .prepare(`${SELECT_WITH_PRODUCT} ORDER BY movements.created_at DESC LIMIT ?`)
+    .prepare(`${SELECT_WITH_PRODUCT} ORDER BY movements.created_at DESC, movements.id DESC LIMIT ?`)
     .all(limit)
 }
 

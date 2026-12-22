@@ -16,21 +16,6 @@ export function findSaleById(id) {
 
 // total/item_count no se guardan (ver VENTAS_SPEC.md 3.2): se calculan aqui a partir
 // de sale_items para que listar ventas no requiera una consulta adicional por fila.
-export function findAll() {
-  return getDatabase()
-    .prepare(
-      `SELECT
-         sales.*,
-         COUNT(sale_items.id) AS item_count,
-         COALESCE(SUM(sale_items.unit_price * sale_items.quantity), 0) AS total
-       FROM sales
-       LEFT JOIN sale_items ON sale_items.sale_id = sales.id
-       GROUP BY sales.id
-       ORDER BY sales.sale_date DESC, sales.created_at DESC`
-    )
-    .all()
-}
-
 export function findPage({ limit, offset }) {
   return getDatabase()
     .prepare(
