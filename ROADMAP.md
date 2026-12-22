@@ -386,32 +386,44 @@ Notas del cierre:
 
 ## Ola 5 — Interfaces de restauración y paginación (en paralelo)
 
-### [ ] 12. Restaurar backups: UI
+### [x] 12. Restaurar backups: UI
 - **Worktree:** `inv-restore-ui` · rama `feat/backup-restore-ui`
 - **Archivos:** `src/hooks/useBackup.js`, `src/pages/Backup.jsx`.
 - **Agente:** Antigravity · Helio · medio. Es UI, pero su confirmación es lo único que impide restaurar por error.
 - **Usa:** C5. **No edita** preload ni servicios.
 - **Tareas:**
-  - [ ] Mostrar la lista de backups (fecha y tamaño), con «Restaurar» en cada fila. Antes de restaurar, `window.confirm` avisa que se creará una copia de seguridad y que la app se reiniciará.
-  - [ ] Añadir los botones «Restaurar desde archivo…» y «Guardar copia en otro disco…».
-  - [ ] Quitar el aviso «Restaurar … no está disponible» (`Backup.jsx:115-118`). La lista se actualiza después de crear una copia.
+  - [x] Mostrar la lista de backups (fecha y tamaño), con «Restaurar» en cada fila. Antes de restaurar, `window.confirm` avisa que se creará una copia de seguridad y que la app se reiniciará.
+  - [x] Añadir los botones «Restaurar desde archivo…» y «Guardar copia en otro disco…».
+  - [x] Quitar el aviso «Restaurar … no está disponible» (`Backup.jsx:115-118`). La lista se actualiza después de crear una copia.
 - **Verificación:**
   - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
   - Prueba manual con `npm run start`: crear una copia hace que aparezca en la lista. Restaurarla reinicia la app con los datos anteriores. Elegir un `.txt` renombrado a `.db` muestra el error sin cambiar nada. Exportar crea el archivo en la ruta elegida.
 
-### [ ] 13. Paginación de historiales: IPC y UI
+### [x] 13. Paginación de historiales: IPC y UI
 - **Worktree:** `inv-pagination-ui` · rama `feat/history-pagination-ui`
 - **Archivos:** `electron/preload.js`, `electron/ipc/inventory/movementHandlers.js`, `electron/ipc/sales/salesHandlers.js`, `src/services/movementService.js`, `src/services/salesService.js`, `src/hooks/useMovements.js`, `src/hooks/useSales.js`, `src/pages/Movements.jsx`, `src/pages/Sales.jsx`, `src/components/Pagination.jsx` (nuevo), `backend/modules/inventory/inventoryService.js`, `backend/modules/sales/salesService.js`, `backend/modules/inventory/movementRepository.js`, `backend/modules/sales/salesRepository.js`.
 - **Agente:** Claude Code · Sonnet · medio. Toca `preload.js`, que es la superficie de seguridad del renderer, y quita canales en tres capas.
 - **Usa:** C6. **No edita** `MovementHistoryTable.jsx` ni `SalesHistoryTable.jsx`: el Dashboard comparte la primera con su prop `movements` actual.
 - **Tareas:**
-  - [ ] Añadir los canales `inventory:movements:getPage` y `sales:getPage`. Quitar `getAll` de preload, de los handlers y de los servicios del renderer. Borrar `getMovementHistory`, `getAllSales` y sus `findAll` solo si `grep` confirma que no les queda ningún consumidor.
-  - [ ] Crear `Pagination.jsx`, que reciben ambos historiales. El contador de la cabecera muestra `total`, no `items.length`.
-  - [ ] Al anular la última venta de una página, volver a la página anterior.
+  - [x] Añadir los canales `inventory:movements:getPage` y `sales:getPage`. Quitar `getAll` de preload, de los handlers y de los servicios del renderer. Borrar `getMovementHistory`, `getAllSales` y sus `findAll` solo si `grep` confirma que no les queda ningún consumidor.
+  - [x] Crear `Pagination.jsx`, que reciben ambos historiales. El contador de la cabecera muestra `total`, no `items.length`.
+  - [x] Al anular la última venta de una página, volver a la página anterior.
 - **Verificación:**
   - `grep -rn "movements.getAll\|sales.getAll" src electron` no devuelve nada; `npm test`.
   - `npx eslint` sobre el perímetro sin problemas; `npm run build`.
   - Prueba manual con datos de prueba (bloque 5b): Movimientos muestra «160 movimientos» y 4 páginas de 50, y Ventas 60 en 2 páginas. El Dashboard sigue mostrando 10 últimos.
+
+**Al cerrar la Ola 5 (en `main`):** hecho el 2026-12-21. Las dos ramas se fusionaron sin conflictos. Hay 110 pruebas y pasan todas, `npx eslint .` da 0 problemas y `npm run build` es correcto. `grep -rn "movements.getAll\|sales.getAll" src electron` no devuelve nada. Agentes: bloque 12 con Antigravity · Gemini Helium (`gemini-helium`, «Helio») · medio; bloque 13 con Claude Code · Sonnet 5.5 · medio.
+
+Notas del cierre:
+- Bloque 13: se **conservan** `getMovementHistory`, `getAllSales` y los `findAll` de `movementRepository` y `salesRepository`. Les quedan consumidores en `test/inventory.test.mjs`, `test/sales.test.mjs` y `test/pagination.test.mjs`, y ningún archivo de test estaba en el perímetro. Ya no tienen consumidores en `src/` ni en `electron/`. Borrarlos requiere un bloque que pueda editar esos tests.
+- Bloque 13: crear un movimiento o una venta vuelve a la página 1. Si una página queda vacía (p. ej. al anular su última venta), el hook pasa a la última página que exista. El contador de Ventas es nuevo («N ventas»).
+- Prueba manual: hecha el 2026-12-21 con el build de `main` y una BD de `seed:dev` en un directorio temporal (`cwd` aparte, sin tocar `data/`). La UI se manejó por CDP. Resultados:
+  - Movimientos muestra «160 movimientos» y 4 páginas (50/50/50/10). Ventas muestra «60 ventas» en 2 páginas (50/10). El Dashboard sigue mostrando 10 últimos movimientos.
+  - Crear una copia la añade a la lista. Ya no aparece el aviso «no está disponible».
+  - Un archivo de texto con nombre `backup_*.db`: `confirm` y luego «El archivo seleccionado no es una base de datos válida de esta aplicación.»; la BD queda sin cambios (15 productos).
+  - Se creó un producto (16) y se restauró la copia desde su fila: `confirm`, reinicio de la app y 15 productos; se creó el backup de seguridad.
+  - **Pendiente:** «Restaurar desde archivo…» y «Guardar copia en otro disco…» abren diálogos nativos que no se pudieron manejar por CDP. Su backend tiene pruebas del bloque 10, pero falta probarlos a mano en la GUI.
 
 ---
 
