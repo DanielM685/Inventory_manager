@@ -43,7 +43,14 @@ function SaleDetail({ items, loading }) {
   )
 }
 
-function SalesHistoryTable({ sales, disabled, itemsBySale, loadingItemsFor, onToggleDetail, onCancel }) {
+function SalesHistoryTable({
+  sales,
+  disabled,
+  itemsBySale,
+  loadingItemsFor,
+  onToggleDetail,
+  onCancel
+}) {
   const [expandedId, setExpandedId] = useState(null)
 
   if (sales.length === 0) {
@@ -101,7 +108,10 @@ function SalesHistoryTable({ sales, disabled, itemsBySale, loadingItemsFor, onTo
               {expandedId === sale.id && (
                 <tr className="border-b border-slate-100 bg-slate-50/80">
                   <td colSpan={4} className="px-0 py-1">
-                    <SaleDetail items={itemsBySale[sale.id]} loading={loadingItemsFor === sale.id} />
+                    <SaleDetail
+                      items={itemsBySale[sale.id]}
+                      loading={loadingItemsFor === sale.id}
+                    />
                   </td>
                 </tr>
               )}

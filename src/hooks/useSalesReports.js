@@ -10,7 +10,7 @@ export function useSalesReports() {
   const [metric, setMetric] = useState('quantity')
   const [summary, setSummary] = useState(emptySummary)
   const [topProducts, setTopProducts] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const load = useCallback(async () => {
@@ -39,8 +39,36 @@ export function useSalesReports() {
   }, [from, to, metric])
 
   useEffect(() => {
-    load()
-  }, [load])
+    let active = true
+    const filters = { from: from || undefined, to: to || undefined }
+
+    Promise.all([
+      salesService.getSummary(filters),
+      salesService.getTopProducts({ ...filters, metric })
+    ]).then(([summaryResult, topResult]) => {
+      if (!active) return
+      if (summaryResult.success) {
+        setSummary(summaryResult.data)
+      }
+
+      if (topResult.success) {
+        setTopProducts(topResult.data)
+      }
+
+      setError(
+        !topResult.success
+          ? topResult.message
+          : !summaryResult.success
+            ? summaryResult.message
+            : null
+      )
+      setLoading(false)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [from, to, metric])
 
   return {
     from,

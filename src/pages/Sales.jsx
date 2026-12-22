@@ -7,7 +7,12 @@ import SalesReports from '../components/SalesReports'
 import Alert from '../components/Alert'
 
 function Sales() {
-  const { products, refresh: refreshProducts } = useProducts()
+  const {
+    products,
+    loading: productsLoading,
+    error: productsError,
+    refresh: refreshProducts
+  } = useProducts()
   const {
     sales,
     loading,
@@ -60,10 +65,16 @@ function Sales() {
         </div>
       )}
 
-      {products.length === 0 ? (
+      {productsError ? (
+        <Alert type="error">{productsError}</Alert>
+      ) : productsLoading && products.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
-          No hay productos registrados todavía. Crea uno en la pestaña "Productos" antes de
-          registrar ventas.
+          Cargando productos...
+        </p>
+      ) : products.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
+          No hay productos registrados todavía. Crea uno en la pestaña &quot;Productos&quot; antes
+          de registrar ventas.
         </p>
       ) : (
         <SaleForm products={products} submitting={submitting} onSubmit={handleCreateSale} />
@@ -95,6 +106,11 @@ function Sales() {
         <div className="mb-3 border-b border-slate-200 pb-2">
           <h2 className="text-lg font-semibold text-slate-900">Reportes</h2>
         </div>
+        {reports.error && (
+          <div className="mb-3">
+            <Alert type="error">{reports.error}</Alert>
+          </div>
+        )}
         <SalesReports
           from={reports.from}
           to={reports.to}

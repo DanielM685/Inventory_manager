@@ -112,6 +112,8 @@ function SaleForm({ products, submitting, onSubmit }) {
               <input
                 type="number"
                 min="1"
+                step="1"
+                inputMode="numeric"
                 value={line.quantity}
                 onChange={(e) => updateLine(index, 'quantity', e.target.value)}
                 className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
@@ -125,6 +127,8 @@ function SaleForm({ products, submitting, onSubmit }) {
               <input
                 type="number"
                 min="0"
+                step="1"
+                inputMode="numeric"
                 value={line.unit_price}
                 onChange={(e) => updateLine(index, 'unit_price', e.target.value)}
                 className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
@@ -133,9 +137,7 @@ function SaleForm({ products, submitting, onSubmit }) {
               />
             </label>
 
-            <p className="w-24 pb-2 text-sm text-slate-500">
-              ${formatMoney(lineSubtotal(line))}
-            </p>
+            <p className="w-24 pb-2 text-sm text-slate-500">${formatMoney(lineSubtotal(line))}</p>
 
             {lines.length > 1 && (
               <button

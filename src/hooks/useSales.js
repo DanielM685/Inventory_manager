@@ -3,7 +3,7 @@ import * as salesService from '../services/salesService'
 
 export function useSales() {
   const [sales, setSales] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
@@ -23,8 +23,20 @@ export function useSales() {
   }, [])
 
   useEffect(() => {
-    loadSales()
-  }, [loadSales])
+    let active = true
+    salesService.getAll().then((result) => {
+      if (!active) return
+      if (result.success) {
+        setSales(result.data)
+      } else {
+        setError(result.message)
+      }
+      setLoading(false)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const createSale = useCallback(
     async (payload) => {
@@ -36,7 +48,10 @@ export function useSales() {
 
       if (result.success) {
         const itemCount = result.data.items.length
-        const total = result.data.items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
+        const total = result.data.items.reduce(
+          (sum, item) => sum + item.unit_price * item.quantity,
+          0
+        )
         setSuccessMessage(
           `Venta registrada: ${itemCount} producto(s) por un total de $${total.toLocaleString('es-CO')}.`
         )
