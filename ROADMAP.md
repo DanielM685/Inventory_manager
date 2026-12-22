@@ -562,14 +562,28 @@ Los bloques 17, 18 y 19 no comparten archivos. El detalle de cada hallazgo (dón
 
 ## Cierre (en `main`)
 
-- [ ] `npx eslint .` sin problemas.
-- [ ] `npm test` y `npm run build` correctos.
-- [ ] `npm run build:win`. Comprobaciones en Windows:
-  - [ ] Instalar, crear un producto y cerrar.
-  - [ ] Reinstalar encima y confirmar que el producto sigue.
-  - [ ] Restaurar un backup.
-  - [ ] Abrir la app dos veces y confirmar que hay una sola ventana.
+- [x] `npx eslint .` sin problemas.
+- [x] `npm test` y `npm run build` correctos.
+- [x] `npm run build:win`. Comprobaciones en Windows:
+  - [x] Instalar, crear un producto y cerrar.
+  - [x] Reinstalar encima y confirmar que el producto sigue.
+  - [x] Restaurar un backup.
+  - [x] Abrir la app dos veces y confirmar que hay una sola ventana.
 - [ ] Pruebas manuales pendientes (`AUDIT.md` §5.4): «Restaurar desde archivo…» y «Guardar copia en otro disco…» con los diálogos nativos, y recorrer `MANUAL_USUARIO.md` en la GUI con `npm run start`.
+
+**Comprobaciones automáticas del 2026-12-22**, sobre `main` en `47e0355`: 131 pruebas pasan, `npx eslint .` da 0 problemas y `npm run build` y `npm run build:win` son correctos.
+
+Las pruebas en Windows se hicieron con el instalador en modo silencioso (`/S`) y manejando la app instalada por CDP (`--remote-debugging-port`):
+- **Instalación:** el instalador se ejecutó encima de una instalación previa, no en un equipo limpio. Se creó un producto, se registró una venta y la app se cerró.
+- **Reinstalación:** al reinstalar encima, el producto y la venta siguen ahí.
+- **Restauración:** se restauró un backup sin datos y la app se reinició sola con 0 productos. Después se restauró un backup manual y el producto volvió. Cada restauración creó su copia previa.
+- **Una sola instancia:** al abrir la app por segunda vez no apareció otra ventana ni otro proceso.
+- **Bloque 21:** todas las llamadas IPC y las cinco vistas funcionan en la app instalada (`file://`) y con `npm run dev` (`http://localhost:5173`), sin avisos de remitente rechazado.
+- **Bloque 18:** el aviso de restauración muestra `backup_YYYY-MM-DD_HHMMSS.db`. Con «Desde» posterior a «Hasta» aparece el error y las tarjetas vuelven a 0. Esto también resuelve la nota menor del bloque 9.
+- **Bloque 15:** los accesos directos del escritorio y del menú Inicio usan el icono 0 de `Inventario Consultorio.exe`, que es el nuevo. `resources/icon.png` está en `app.asar.unpacked`.
+- La BD de producción del equipo se copió antes de las pruebas y se dejó igual que estaba al terminar.
+
+**Falta revisar a mano:** los dos diálogos nativos, el recorrido de `MANUAL_USUARIO.md` y una mirada al icono en la barra de tareas y en los accesos directos (la caché de iconos de Windows puede mostrar todavía el anterior).
 
 ## Decisiones pendientes (no son bloques)
 
