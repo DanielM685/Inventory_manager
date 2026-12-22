@@ -30,11 +30,11 @@ Cada bloque indica `Entorno · Modelo · esfuerzo` (bajo / medio / alto). En Ope
 
 | Entorno · Modelo | Úsalo para | Bloques |
 |---|---|---|
-| **Claude Code · Opus** | Solo arquitectura crítica, integridad de datos y auditoría final. | 1, 10, 16 |
-| **Claude Code · Sonnet** | Riesgo de pérdida de datos o superficie IPC/preload; revisiones de contrato (regla 9). | 5, 13 |
-| **Antigravity · Neon** (más capaz) | Lógica de dominio con pruebas, sobre contratos ya escritos en este roadmap. | 3, 4, 11 |
+| **Claude Code · Opus** | Solo arquitectura crítica, integridad de datos y auditoría final. | 1, 10, 16, 17 |
+| **Claude Code · Sonnet** | Riesgo de pérdida de datos o superficie IPC/preload; revisiones de contrato (regla 9). | 5, 13, 21 |
+| **Antigravity · Neon** (más capaz) | Lógica de dominio con pruebas, sobre contratos ya escritos en este roadmap. | 3, 4, 11, 19, 20 |
 | **Antigravity · Helio** (ligero) | Lógica de hooks acotada y UI con flujos sensibles. | 6, 12 |
-| **OpenCode** (gratuito) | UI, CSS, componentes, configuración, empaquetado, datos de prueba y documentación mecánica. | 2, 5b, 7, 8, 9, 14, 15 |
+| **OpenCode** (gratuito) | UI, CSS, componentes, configuración, empaquetado, datos de prueba y documentación mecánica. | 2, 5b, 7, 8, 9, 14, 15, 18 |
 
 ### Flujo
 
@@ -460,21 +460,87 @@ Notas del cierre:
 
 ## Ola 7 — Auditoría final
 
-### [ ] 16. Auditoría de seguridad e integridad
+### [x] 16. Auditoría de seguridad e integridad
 - **Worktree:** `inv-final-audit` · rama `docs/final-audit`
 - **Archivos:** `AUDIT.md`. Es una auditoría de solo lectura: no corrige código. Cada hallazgo se convierte en un bloque nuevo de este roadmap.
 - **Agente:** Claude Code · Opus · medio.
 - **Tareas:**
-  - [ ] Revisar `git diff 44fef84..main` con estas preguntas:
+  - [x] Revisar `git diff 44fef84..main` con estas preguntas:
     - ¿Expone `preload.js` solo funciones explícitas?
     - ¿Hay algún handler que acepte rutas del renderer?
     - ¿Puede fallar la restauración a medio camino?
     - ¿La rotación respeta el patrón de C4?
     - ¿Las migraciones son transaccionales?
     - ¿Llega algún decimal a la BD?
-  - [ ] Comprobar que los contratos C1–C7 se cumplen en el código final.
-  - [ ] Actualizar `AUDIT.md`: marcar como resueltos los puntos #2–#15 que corresponda y añadir los hallazgos nuevos.
+  - [x] Comprobar que los contratos C1–C7 se cumplen en el código final.
+  - [x] Actualizar `AUDIT.md`: marcar como resueltos los puntos #2–#15 que corresponda y añadir los hallazgos nuevos.
 - **Verificación:** `npm test`; `npx eslint .` sin problemas; cada punto de `AUDIT.md` §3 está marcado como resuelto o tiene un bloque asignado.
+
+**Al cerrar la Ola 7 (en `main`):** hecho el 2026-12-21. La rama se fusionó sin conflictos. Hay 110 pruebas y pasan todas, `npx eslint .` da 0 problemas y `npm run build` es correcto. Agente: Claude Code · Opus 5.5 · medio.
+
+Notas del cierre:
+- Resultado (`AUDIT.md` §5): las seis preguntas tienen respuesta con evidencia, y los contratos C1–C7 se cumplen. C5 se cumple salvo por N1 y N2. #2–#14 están resueltos y #15 sigue en el bloque 15.
+- Hay 8 hallazgos nuevos, N1–N8 (uno de severidad media y siete de baja), y se convirtieron en los bloques 17–21 (Olas 8 y 9). El coordinador comprobó en el código N1 (la validación solo mira nombres de tabla en `sqlite_master`) y N3 (`useBackup.js` interpola el objeto `safetyBackup` entero).
+- Las verificaciones manuales pendientes (`AUDIT.md` §5.4) se añaden al Cierre.
+
+---
+
+## Ola 8 — Correcciones de la auditoría (en paralelo)
+
+Los bloques 17, 18 y 19 no comparten archivos. El detalle de cada hallazgo (dónde está, el escenario de fallo y la propuesta) está en `AUDIT.md` §5.3.
+
+### [ ] 17. Restauración robusta (N1, N2, N4)
+- **Worktree:** `inv-restore-hardening` · rama `fix/restore-hardening`
+- **Archivos:** `backend/backup/backupService.js`, `electron/ipc/backupHandlers.js`, `test/restore.test.mjs`, `test/backup.test.mjs`.
+- **Agente:** Claude Code · Opus · medio. Es la operación que reemplaza la BD.
+- **Usa:** C1, C4 y C5 sin cambiar sus firmas.
+- **Tareas:**
+  - [ ] N1: en `validateDatabaseCopy`, migrar la copia temporal con `runMigrations` y comparar sus tablas y columnas (`PRAGMA table_info`) con una BD en memoria migrada desde cero. Exigir también que `PRAGMA foreign_key_check` venga vacío. Si algo falla, lanzar `ValidationError` sin tocar la BD.
+  - [ ] N2: si la reapertura de la BD original falla, lanzar un `ValidationError` con un mensaje claro y programar `scheduleRelaunch()` también en ese caso.
+  - [ ] N4: crear una cola única para `createManualBackup`, `exportDatabaseCopy` y `restoreFromPath`, y reservar el nombre con `openSync(path, 'wx')` antes de `db.backup`.
+- **Verificación:** `npm test` con los casos de `AUDIT.md` §5.3: una v1 con `cost_price` ya existente, una v2 sin `sale_price` y una con huérfanos en `sale_items` se rechazan y la BD queda intacta. Una v1 legítima se restaura y queda en v2. Dos backups simultáneos crean nombres distintos y la restauración espera al backup en curso. `npx eslint` sobre el perímetro sin problemas.
+
+### [ ] 18. Mensajes de UI pendientes (N3, N6)
+- **Worktree:** `inv-ui-messages` · rama `fix/ui-messages`
+- **Archivos:** `src/hooks/useBackup.js`, `src/hooks/useSalesReports.js`.
+- **Agente:** OpenCode.
+- **Usa:** C5 y C7 sin modificarlos.
+- **Tareas:**
+  - [ ] N3: usar `result.data.safetyBackup.fileName` en los dos mensajes de restauración.
+  - [ ] N6: si hay un error, volver a `emptySummary` y `[]` en la carga inicial y en `refresh`.
+- **Verificación:** `npx eslint` sobre el perímetro sin problemas; `npm run build`. Prueba manual: el aviso de restauración muestra `backup_YYYY-MM-DD_HHMMSS.db`, y con `Desde` posterior a `Hasta` no se muestra el resumen del rango anterior.
+
+### [ ] 19. Topes de cantidades y montos (N5)
+- **Worktree:** `inv-value-caps` · rama `fix/value-caps`
+- **Archivos:** `backend/modules/inventory/inventoryService.js`, `backend/modules/sales/salesService.js`, `test/inventory.test.mjs`, `test/sales.test.mjs`.
+- **Agente:** Antigravity · Neon · medio.
+- **Usa:** C2 sin modificarlo.
+- **Tareas:**
+  - [ ] Aplicar topes después de `toInteger`: cantidades ≤ 1 000 000 y montos ≤ 1 000 000 000. También al stock que resulta de una entrada.
+- **Verificación:** `npm test`: el tope + 1 en cantidad, precio y costo, y una entrada que haría pasar el stock del tope, se rechazan sin cambios en la BD. `npx eslint` sobre el perímetro sin problemas.
+
+---
+
+## Ola 9 — Limpieza y defensa en profundidad (en paralelo)
+
+### [ ] 20. Limpieza de API sin consumidor (N7)
+- **Worktree:** `inv-api-cleanup` · rama `chore/api-cleanup`
+- **Archivos:** `backend/modules/inventory/inventoryService.js`, `backend/modules/inventory/movementRepository.js`, `backend/modules/sales/salesService.js`, `backend/modules/sales/salesRepository.js`, `test/inventory.test.mjs`, `test/sales.test.mjs`, `test/pagination.test.mjs`.
+- **Agente:** Antigravity · Neon · medio. Va después del bloque 19 porque comparte archivos con él.
+- **Usa:** C3 y C6. `findRecent` conserva su firma.
+- **Tareas:**
+  - [ ] Pasar las pruebas a `getMovementHistoryPage` y `getSalesPage`.
+  - [ ] Borrar `getMovementHistory`, `getAllSales` y los dos `findAll`.
+  - [ ] Añadir `, movements.id DESC` a `findRecent` y `findByProductId`.
+- **Verificación:** `grep -rn "getMovementHistory\b\|getAllSales\|findAll()" backend test` solo devuelve `productRepository.findAll`. `npm test`; `npx eslint` sobre el perímetro sin problemas.
+
+### [ ] 21. Validación del remitente IPC (N8, opcional)
+- **Worktree:** `inv-ipc-sender` · rama `fix/ipc-sender`
+- **Archivos:** `electron/ipc/ipcResult.js`, `electron/ipc/backupHandlers.js`, `electron/ipc/systemHandlers.js`.
+- **Agente:** Claude Code · Sonnet · bajo. Va después del bloque 17 porque comparte `backupHandlers.js` con él.
+- **Tareas:**
+  - [ ] En `handleResult` y `handleWithWindow`, rechazar las llamadas cuyo `event.senderFrame` no sea el frame principal de la app (mismo criterio que `isAppUrl` en `main.js`).
+- **Verificación:** `npm run build` y `npm run start`: todas las vistas funcionan. `npx eslint` sobre el perímetro sin problemas.
 
 ---
 
@@ -487,6 +553,7 @@ Notas del cierre:
   - [ ] Reinstalar encima y confirmar que el producto sigue.
   - [ ] Restaurar un backup.
   - [ ] Abrir la app dos veces y confirmar que hay una sola ventana.
+- [ ] Pruebas manuales pendientes (`AUDIT.md` §5.4): «Restaurar desde archivo…» y «Guardar copia en otro disco…» con los diálogos nativos, y recorrer `MANUAL_USUARIO.md` en la GUI con `npm run start`.
 
 ## Decisiones pendientes (no son bloques)
 
