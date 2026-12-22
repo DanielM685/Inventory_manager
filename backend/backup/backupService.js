@@ -1,9 +1,11 @@
 import { basename, dirname, isAbsolute, join, resolve, win32, posix } from 'path'
 import { randomBytes } from 'crypto'
 import {
+  closeSync,
   copyFileSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   renameSync,
   rmSync,
@@ -16,7 +18,8 @@ import {
   closeDatabase,
   getDatabase,
   getDatabasePath,
-  initDatabase
+  initDatabase,
+  runMigrations
 } from '../database/database.js'
 import { ValidationError } from '../shared/validation.js'
 
@@ -66,14 +69,38 @@ function formatTimestampForFileName(date) {
   return `${year}-${month}-${day}_${hours}${minutes}${seconds}`
 }
 
-// Si el nombre ya existe se añade el sufijo -2, -3... para no sobrescribir nada.
-function buildUniqueFileName(backupsDir, date) {
+// Elige un nombre libre y lo RESERVA creando el archivo vacio con openSync(path, 'wx'),
+// que falla si ya existe: asi dos backups del mismo segundo nunca eligen el mismo
+// nombre aunque la copia (db.backup) termine despues de un await. Si el nombre ya
+// existe se añade el sufijo -2, -3... para no sobrescribir nada.
+function reserveUniqueBackupFile(backupsDir, date) {
   const base = `${BACKUP_FILE_PREFIX}${formatTimestampForFileName(date)}`
-  let fileName = `${base}${BACKUP_FILE_EXTENSION}`
-  for (let counter = 2; existsSync(join(backupsDir, fileName)); counter += 1) {
-    fileName = `${base}-${counter}${BACKUP_FILE_EXTENSION}`
+  for (let counter = 1; ; counter += 1) {
+    const suffix = counter === 1 ? '' : `-${counter}`
+    const fileName = `${base}${suffix}${BACKUP_FILE_EXTENSION}`
+    const filePath = join(backupsDir, fileName)
+    let fd
+    try {
+      fd = openSync(filePath, 'wx')
+    } catch (error) {
+      if (error.code === 'EEXIST') continue
+      throw error
+    }
+    closeSync(fd)
+    return { fileName, filePath }
   }
-  return fileName
+}
+
+// Cola unica (una promesa encadenada) para todas las operaciones que copian o
+// reemplazan la BD: createManualBackup, el backup automatico, exportDatabaseCopy y la
+// restauracion. Cada una espera a que termine la anterior, de modo que una
+// restauracion nunca cierra la BD con un db.backup en curso. Un fallo no corta la cola.
+let operationQueue = Promise.resolve()
+
+function enqueue(task) {
+  const result = operationQueue.then(() => task())
+  operationQueue = result.catch(() => {})
+  return result
 }
 
 // Desempate cuando dos backups tienen el mismo mtime: marca de tiempo del nombre y luego
@@ -147,30 +174,43 @@ function findMostRecentBackup(backupsDir) {
 // puede perder cambios todavia no volcados desde consultorio.db-wal si la
 // conexion sigue abierta (ver seccion 9 "Atomicidad" de PROYECT_SPEC.md, mismo
 // espiritu de no dejar la base en un estado inconsistente).
-export async function createManualBackup() {
+//
+// Esta version NO pasa por la cola: solo la llaman funciones que ya corren dentro de ella.
+async function createBackupInQueue() {
   const backupsDir = resolveBackupsDir()
-  const fileName = buildUniqueFileName(backupsDir, new Date())
-  const destinationPath = join(backupsDir, fileName)
-
   const db = getDatabase()
-  await db.backup(destinationPath)
+  const { fileName, filePath } = reserveUniqueBackupFile(backupsDir, new Date())
+
+  try {
+    await db.backup(filePath)
+  } catch (error) {
+    // better-sqlite3 solo borra el destino si lo creo el; este lo reservamos nosotros.
+    removeFileAndSidecars(filePath)
+    throw error
+  }
   rotateBackups(backupsDir)
 
-  return { fileName, path: destinationPath, createdAt: new Date().toISOString() }
+  return { fileName, path: filePath, createdAt: new Date().toISOString() }
+}
+
+export async function createManualBackup() {
+  return enqueue(createBackupInQueue)
 }
 
 // Pensado para llamarse una vez al iniciar la app, sin await (ver electron/main.js),
 // para no bloquear la apertura de la ventana mientras se copia la base.
 export async function runAutomaticBackupIfNeeded() {
-  const backupsDir = resolveBackupsDir()
-  const mostRecent = findMostRecentBackup(backupsDir)
+  return enqueue(async () => {
+    const backupsDir = resolveBackupsDir()
+    const mostRecent = findMostRecentBackup(backupsDir)
 
-  if (mostRecent && Date.now() - mostRecent.mtimeMs < AUTOMATIC_BACKUP_INTERVAL_MS) {
-    return { created: false, reason: 'Ya existe un backup de las ultimas 24 horas.' }
-  }
+    if (mostRecent && Date.now() - mostRecent.mtimeMs < AUTOMATIC_BACKUP_INTERVAL_MS) {
+      return { created: false, reason: 'Ya existe un backup de las ultimas 24 horas.' }
+    }
 
-  const result = await createManualBackup()
-  return { created: true, ...result }
+    const result = await createBackupInQueue()
+    return { created: true, ...result }
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -182,16 +222,13 @@ export async function runAutomaticBackupIfNeeded() {
 // algo falla antes de reemplazarlo, se vuelve a abrir la BD original.
 // ---------------------------------------------------------------------------
 
-// Tablas que debe tener una BD segun su user_version (ver migraciones en
-// backend/database/database.js): cada version exige las suyas y las de las anteriores.
-const REQUIRED_TABLES_BY_VERSION = Object.freeze({
-  1: ['products', 'movements'],
-  2: ['sales', 'sale_items']
-})
-
 const SQLITE_SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal']
 const INVALID_DATABASE_MESSAGE =
   'El archivo seleccionado no es una base de datos válida de esta aplicación.'
+const INCONSISTENT_DATA_MESSAGE =
+  'El archivo seleccionado tiene datos inconsistentes (referencias rotas entre tablas).'
+const REOPEN_FAILED_MESSAGE =
+  'No se pudo reabrir la base de datos; la aplicación se reiniciará. Tus datos no se modificaron.'
 
 let restoreInProgress = false
 
@@ -212,6 +249,55 @@ function isDatabaseFileOrSidecar(candidatePath, databasePath) {
 // mismo volumen (atomico) y nunca pise un archivo existente.
 function buildTempPath(targetDir, label) {
   return join(targetDir, `.${label}-${process.pid}-${randomBytes(6).toString('hex')}.tmp`)
+}
+
+// Descripcion comparable del esquema: por cada tabla (sin las internas sqlite_*), sus
+// columnas (PRAGMA table_info) y sus claves foraneas (PRAGMA foreign_key_list).
+function describeSchema(db) {
+  const tables = db
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name"
+    )
+    .all()
+    .map((row) => row.name)
+
+  const quote = (name) => `"${name.replaceAll('"', '""')}"`
+  return tables.map((table) => ({
+    table,
+    columns: db
+      .prepare(`PRAGMA table_info(${quote(table)})`)
+      .all()
+      .map(({ cid, name, type, notnull, dflt_value: dflt, pk }) => ({
+        cid,
+        name,
+        type: type.toUpperCase(),
+        notnull,
+        dflt,
+        pk
+      })),
+    foreignKeys: db
+      .prepare(`PRAGMA foreign_key_list(${quote(table)})`)
+      .all()
+      .map(({ table: target, from, to, on_update: onUpdate, on_delete: onDelete }) => ({
+        target,
+        from,
+        to,
+        onUpdate,
+        onDelete
+      }))
+      .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))
+  }))
+}
+
+// Esquema de referencia: una BD en memoria migrada desde cero con las migraciones actuales.
+function describeReferenceSchema() {
+  const reference = new Database(':memory:')
+  try {
+    runMigrations(reference)
+    return describeSchema(reference)
+  } finally {
+    reference.close()
+  }
 }
 
 function removeFileAndSidecars(filePath) {
@@ -266,6 +352,12 @@ export function resolveBackupFilePath(fileName) {
 // lectura/escritura a proposito: es desechable, y asi SQLite puede crear sus -wal/-shm
 // si la copia viene en modo WAL. Al final la deja en journal_mode = DELETE para que sea
 // un archivo autocontenido, sin depender de ningun -wal, cuando se renombre sobre la BD.
+//
+// Ademas de la integridad y la version, aplica sobre la copia las migraciones
+// pendientes (las mismas que correrian al reiniciar) y exige que el resultado tenga
+// exactamente las tablas, columnas y claves foraneas de una BD migrada desde cero, sin
+// referencias rotas (PRAGMA foreign_key_check). Asi un archivo que haria fallar el
+// arranque se rechaza ANTES de reemplazar la BD en uso.
 function validateDatabaseCopy(copyPath) {
   let db
   try {
@@ -292,18 +384,19 @@ function validateDatabaseCopy(copyPath) {
       )
     }
 
-    const existingTables = new Set(
-      db
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
-        .all()
-        .map((row) => row.name)
-    )
-    for (let v = 1; v <= version; v += 1) {
-      for (const table of REQUIRED_TABLES_BY_VERSION[v] ?? []) {
-        if (!existingTables.has(table)) {
-          throw new ValidationError(INVALID_DATABASE_MESSAGE)
-        }
-      }
+    try {
+      runMigrations(db)
+    } catch {
+      // p. ej. una v1 que ya tiene products.cost_price o una tabla sales.
+      throw new ValidationError(INVALID_DATABASE_MESSAGE)
+    }
+
+    if (JSON.stringify(describeSchema(db)) !== JSON.stringify(describeReferenceSchema())) {
+      throw new ValidationError(INVALID_DATABASE_MESSAGE)
+    }
+
+    if (db.pragma('foreign_key_check').length > 0) {
+      throw new ValidationError(INCONSISTENT_DATA_MESSAGE)
     }
 
     db.pragma('journal_mode = DELETE')
@@ -317,20 +410,31 @@ function validateDatabaseCopy(copyPath) {
   }
 }
 
-// Reemplaza la BD en uso por `sourcePath`. Orden (ROADMAP.md, bloque 10):
+// Reemplaza la BD en uso por `sourcePath`. Corre dentro de la cola de operaciones: si
+// hay un backup o una exportacion en curso, espera a que termine. Una segunda
+// restauracion mientras otra esta pendiente se rechaza. Orden (ROADMAP.md, bloque 10):
 //   0. Copiar el origen a un temporal en la carpeta de la BD y validarlo.
 //   1. Backup de seguridad de la BD actual con createManualBackup().
 //   2. wal_checkpoint(TRUNCATE) y closeDatabase().
 //   3. Borrar los -wal/-shm de la BD cerrada y renombrar la copia sobre su ruta.
 // Si algo falla antes de completar el paso 3, la BD original se reabre con
-// initDatabase() y queda tal como estaba. Si termina bien, la BD queda CERRADA: el
-// llamador (el handler IPC) debe reiniciar la app, que la abre y migra al arrancar.
+// initDatabase() y queda tal como estaba. Si esa reapertura tambien falla se lanza un
+// ValidationError con `relaunchRequired = true`: la app queda sin BD y el handler IPC
+// debe reiniciarla. Si termina bien, la BD queda CERRADA: el llamador (el handler IPC)
+// debe reiniciar la app, que la abre y migra al arrancar.
 async function restoreFromPath(sourcePath) {
   if (restoreInProgress) {
     throw new ValidationError('Ya hay una restauración en curso.')
   }
   restoreInProgress = true
+  try {
+    return await enqueue(() => replaceDatabaseWith(sourcePath))
+  } finally {
+    restoreInProgress = false
+  }
+}
 
+async function replaceDatabaseWith(sourcePath) {
   const databasePath = getDatabasePath()
   const tempPath = buildTempPath(dirname(databasePath), 'restore')
   let databaseClosed = false
@@ -348,7 +452,7 @@ async function restoreFromPath(sourcePath) {
     validateDatabaseCopy(tempPath)
     removeSidecars(tempPath)
 
-    const safetyBackup = await createManualBackup()
+    const safetyBackup = await createBackupInQueue()
 
     getDatabase().pragma('wal_checkpoint(TRUNCATE)')
     closeDatabase()
@@ -369,12 +473,14 @@ async function restoreFromPath(sourcePath) {
       try {
         initDatabase(databasePath)
       } catch (reopenError) {
+        console.error('[backup] Fallo la restauracion:', error)
         console.error('[backup] No se pudo reabrir la base de datos original:', reopenError)
+        const reopenFailure = new ValidationError(REOPEN_FAILED_MESSAGE)
+        reopenFailure.relaunchRequired = true
+        throw reopenFailure
       }
     }
     throw error
-  } finally {
-    restoreInProgress = false
   }
 }
 
@@ -399,18 +505,20 @@ export async function exportDatabaseCopy(destinationPath) {
   if (typeof destinationPath !== 'string' || !isAbsolute(destinationPath)) {
     throw new Error('exportDatabaseCopy(destinationPath) requiere una ruta absoluta.')
   }
-  if (isDatabaseFileOrSidecar(destinationPath, getDatabasePath())) {
-    throw new ValidationError('Elige otro archivo: ese es la base de datos en uso.')
-  }
 
-  const db = getDatabase()
-  const tempPath = buildTempPath(dirname(destinationPath), 'export')
-  try {
-    await db.backup(tempPath)
-    renameSync(tempPath, destinationPath)
-  } catch (error) {
-    removeFileAndSidecars(tempPath)
-    throw error
-  }
-  return { path: destinationPath }
+  return enqueue(async () => {
+    if (isDatabaseFileOrSidecar(destinationPath, getDatabasePath())) {
+      throw new ValidationError('Elige otro archivo: ese es la base de datos en uso.')
+    }
+    const db = getDatabase()
+    const tempPath = buildTempPath(dirname(destinationPath), 'export')
+    try {
+      await db.backup(tempPath)
+      renameSync(tempPath, destinationPath)
+    } catch (error) {
+      removeFileAndSidecars(tempPath)
+      throw error
+    }
+    return { path: destinationPath }
+  })
 }
