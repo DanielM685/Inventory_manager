@@ -15,22 +15,46 @@ export function useDashboard() {
   const [summary, setSummary] = useState(emptySummary)
   const [lowStockProducts, setLowStockProducts] = useState([])
   const [recentMovements, setRecentMovements] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-
+  const load = useCallback(() => {
     const today = todayIso()
-    const [summaryResult, lowStockResult, recentResult, todaySalesResult, totalSalesResult] =
-      await Promise.all([
-        dashboardService.getSummary(),
-        dashboardService.getLowStockProducts(),
-        dashboardService.getRecentMovements(),
-        salesService.getSummary({ from: today, to: today }),
-        salesService.getSummary({})
-      ])
+    return Promise.all([
+      dashboardService.getSummary(),
+      dashboardService.getLowStockProducts(),
+      dashboardService.getRecentMovements(),
+      salesService.getSummary({ from: today, to: today }),
+      salesService.getSummary({})
+    ]).then(([summaryResult, lowStockResult, recentResult, todaySalesResult, totalSalesResult]) => {
+      const firstError =
+        (!summaryResult.success && summaryResult.message) ||
+        (!todaySalesResult.success && todaySalesResult.message) ||
+        (!totalSalesResult.success && totalSalesResult.message) ||
+        (!lowStockResult.success && lowStockResult.message) ||
+        (!recentResult.success && recentResult.message) ||
+        null
+
+      return {
+        summaryResult,
+        lowStockResult,
+        recentResult,
+        todaySalesResult,
+        totalSalesResult,
+        firstError
+      }
+    })
+  }, [])
+
+  const applyResult = useCallback((result) => {
+    const {
+      summaryResult,
+      lowStockResult,
+      recentResult,
+      todaySalesResult,
+      totalSalesResult,
+      firstError
+    } = result
 
     if (summaryResult.success && todaySalesResult.success && totalSalesResult.success) {
       setSummary({
@@ -38,28 +62,38 @@ export function useDashboard() {
         todayRevenue: todaySalesResult.data.revenue,
         totalProfit: totalSalesResult.data.profit
       })
-    } else {
-      setError(summaryResult.message || todaySalesResult.message || totalSalesResult.message)
     }
 
     if (lowStockResult.success) {
       setLowStockProducts(lowStockResult.data)
-    } else {
-      setError(lowStockResult.message)
     }
 
     if (recentResult.success) {
       setRecentMovements(recentResult.data)
-    } else {
-      setError(recentResult.message)
     }
 
+    setError(firstError)
     setLoading(false)
   }, [])
 
-  useEffect(() => {
-    load()
-  }, [load])
+  const refresh = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    load().then((result) => {
+      applyResult(result)
+    })
+  }, [load, applyResult])
 
-  return { summary, lowStockProducts, recentMovements, loading, error, refresh: load }
+  useEffect(() => {
+    let active = true
+    load().then((result) => {
+      if (!active) return
+      applyResult(result)
+    })
+    return () => {
+      active = false
+    }
+  }, [load, applyResult])
+
+  return { summary, lowStockProducts, recentMovements, loading, error, refresh }
 }

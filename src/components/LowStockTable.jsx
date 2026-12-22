@@ -26,7 +26,9 @@ function LowStockTable({ products }) {
               className={`border-b border-slate-100 transition-colors duration-150 ${isCritical ? 'bg-red-50' : 'hover:bg-slate-50'}`}
             >
               <td className="py-3 px-4 font-medium text-slate-800">{product.name}</td>
-              <td className={`py-3 px-4 text-right font-bold ${isCritical ? 'text-red-600' : 'text-slate-700'}`}>
+              <td
+                className={`py-3 px-4 text-right font-bold ${isCritical ? 'text-red-600' : 'text-slate-700'}`}
+              >
                 {product.quantity}
               </td>
               <td className="py-3 px-4 text-right text-slate-600">{product.minimum_quantity}</td>
