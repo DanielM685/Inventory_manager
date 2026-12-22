@@ -456,8 +456,9 @@ Notas del cierre:
 - **Requiere:** un logo del consultorio (PNG de 1024×1024).
 - **Verificación:** `npm run build:win`; el instalador y el acceso directo muestran el icono nuevo.
 
-**Al fusionar (en `main`):** hecho el 2026-12-21, sin conflictos. Solo cambian los cuatro archivos del perímetro. `build/icon.png` y `resources/icon.png` son el mismo PNG de 1024×1024. `icon.ico` tiene 6 tamaños, de 16 a 256, e `icon.icns` va de 16 a 1024. `npm run build:win` es correcto, y el icono extraído de `Inventario Consultorio.exe` y del instalador es el nuevo.
-- **Observación:** el PNG tiene fondo blanco opaco y el logo ocupa alrededor de la mitad del lienzo, así que a 16 y 32 px (barra de tareas, accesos directos) se ve pequeño y sobre un cuadro blanco. Si molesta, regenerar los iconos con fondo transparente y el logo recortado a ~80 % del lienzo.
+**Al fusionar (en `main`):** hecho el 2026-12-21, en dos fusiones sin conflictos. Solo cambian los cuatro archivos del perímetro.
+- Primera versión (`c11be86`): el logo tenía fondo blanco opaco y ocupaba alrededor de la mitad del lienzo, así que a 16 y 32 px se veía diminuto y dentro de un cuadro blanco.
+- Segunda versión: los iconos se regeneraron con OpenCode (Pillow) a partir de `Logo_oficial.png`, que tiene fondo transparente y el logo más grande. Ese archivo se queda sin rastrear en el worktree. `build/icon.png` y `resources/icon.png` son el mismo PNG RGBA de 1024×1024. `icon.ico` tiene 7 tamaños, de 16 a 256 (32 bpp con alfa), e `icon.icns` va de 16 a 1024. Las esquinas son transparentes. `npm run build:win` es correcto, y el icono extraído de `Inventario Consultorio.exe` es el nuevo. Se lee bien sobre fondos claros y oscuros desde 32 px; a 16 px los trazos finos quedan tenues, pero el logo se distingue.
 - **Pendiente:** confirmar el icono del acceso directo después de instalar, junto con las comprobaciones en Windows del Cierre.
 
 ---
