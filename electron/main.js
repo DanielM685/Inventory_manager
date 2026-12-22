@@ -5,6 +5,9 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { registerIpcHandlers } from './ipc/index.js'
 import { initDatabase } from '../backend/database/database.js'
 import { configureBackupsDir, runAutomaticBackupIfNeeded } from '../backend/backup/backupService.js'
+// `?asset` (electron-vite) resuelve la ruta correcta en desarrollo y empaquetado
+// (resources/** va en asarUnpack).
+import icon from '../resources/icon.png?asset'
 
 // Rutas de datos (contrato C1 de ROADMAP.md). Deben ser EXACTAMENTE estas: cambiarlas
 // dejaria huerfanos los datos de las instalaciones existentes.
@@ -57,6 +60,7 @@ function createWindow() {
     height: 700,
     show: false,
     autoHideMenuBar: true,
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
