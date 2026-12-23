@@ -4,7 +4,7 @@
 
 - **Shell de escritorio:** Electron 39 (`electron/main.js`, `electron/preload.js`)
 - **UI:** React 19 + React DOM
-- **Estilos:** Tailwind CSS 3 (PostCSS + autoprefixer)
+- **Estilos:** Tailwind CSS 3 (PostCSS + autoprefixer). Identidad visual C'MINE: tokens en `tailwind.config.js` y sistema de diseño en `DESIGN.md`. Fuente Kumbh Sans incluida en la app (sin CDN).
 - **Bundler:** electron-vite 5 (Vite 7 + `@vitejs/plugin-react`)
 - **Base de datos:** SQLite con `better-sqlite3` 13
   - Desarrollo: `data/consultorio.db` y backups en `backups/`, relativos al directorio de trabajo (`process.cwd()`). Cada worktree tiene su propia BD.
@@ -42,11 +42,12 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 
 - `src/main.jsx`, `src/App.jsx` — entrada y shell de React.
 - `src/pages/` — vistas: Dashboard, Products, Movements, Sales, Backup.
-- `src/components/` — formularios, tablas, reportes y paginación (`Pagination.jsx`).
+- `src/components/` — formularios, tablas, reportes y paginación (`Pagination.jsx`). Piezas compartidas de la UI: `PageHeader.jsx`, `ConfirmDialog.jsx` (confirmaciones en lugar de `window.confirm`), `Alert.jsx`, `ListSkeleton.jsx`, `DirectionIcon.jsx`, `ContinuousLine.jsx` (trazo del Dashboard) y `styles.js` (clases de botones y campos).
 - `src/hooks/` — estado de cada vista; llaman a `src/services/`, nunca a `window.api` directamente.
 - `src/services/` — envoltorios de `window.api`: son los únicos módulos del renderer que lo usan.
-- `src/navigation/` — rutas y barra de navegación.
-- `src/utils/` — utilidades compartidas del renderer (fechas).
+- `src/navigation/` — rutas, barra de navegación e iconos del menú (`NavIcon.jsx`).
+- `src/utils/` — utilidades compartidas del renderer: fechas (`date.js`) y formato de montos y números (`format.js`).
+- `src/assets/` — símbolo de C'MINE (`cmine-symbol.png`) y la fuente Kumbh Sans con su licencia OFL (`fonts/`).
 - `src/index.css` — Tailwind.
 
 ### Otros
@@ -59,3 +60,5 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 - `data/` (SQLite de desarrollo), `backups/` (backups de desarrollo).
 - `out/` (salida de electron-vite), `dist/` (salida de electron-builder).
 - Documentación: `README.md`, `PROYECT_SPEC.md`, `VENTAS_SPEC.md`, `MANUAL_USUARIO.md`, `AUDIT.md`, `ROADMAP.md`.
+- Diseño: `PRODUCT.md` (contexto de producto y usuarios), `DESIGN.md` (sistema de diseño de C'MINE) y `.impeccable/` (datos de la herramienta de diseño Impeccable). No se empaquetan.
+- `.gemini/` — configuración local de agentes; está en `.gitignore` y no se sube.

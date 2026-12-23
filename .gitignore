@@ -13,3 +13,6 @@ data/*.db-shm
 backups/*
 !backups/.gitkeep
 !data/.gitkeep
+
+# Configuracion local de agentes (hooks personales con rutas del equipo)
+.gemini/
