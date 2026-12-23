@@ -2,8 +2,12 @@ import { useProducts } from '../hooks/useProducts'
 import { useMovements } from '../hooks/useMovements'
 import MovementForm from '../components/MovementForm'
 import MovementHistoryTable from '../components/MovementHistoryTable'
+import ListSkeleton from '../components/ListSkeleton'
+import PageHeader from '../components/PageHeader'
 import Pagination from '../components/Pagination'
 import Alert from '../components/Alert'
+import { EMPTY, HINT, PAGE, PANEL, SECTION_TITLE } from '../components/styles'
+import { formatNumber } from '../utils/format'
 
 function Movements() {
   const {
@@ -40,46 +44,34 @@ function Movements() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-8">
-      <header className="border-b border-slate-200 pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Movimientos</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Registra entradas y salidas de inventario y consulta el historial reciente.
-        </p>
-      </header>
+    <div className={PAGE}>
+      <PageHeader
+        title="Movimientos"
+        description="Registra entradas y salidas de inventario y consulta el historial reciente."
+      />
 
-      {(error || successMessage) && (
-        <div className="flex flex-col gap-3">
-          {error && <Alert type="error">{error}</Alert>}
-          {successMessage && <Alert type="success">{successMessage}</Alert>}
-        </div>
-      )}
+      {error && <Alert type="error">{error}</Alert>}
+      {successMessage && <Alert type="success">{successMessage}</Alert>}
 
       <section aria-labelledby="registro-movimientos">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <h2 id="registro-movimientos" className="text-lg font-semibold text-slate-900">
-              Registrar movimiento
-            </h2>
-            <p className="text-sm text-slate-500">
-              Elige si el producto entra al inventario o sale de él.
-            </p>
-          </div>
-        </div>
+        <h2 id="registro-movimientos" className={SECTION_TITLE}>
+          Registrar movimiento
+        </h2>
+        <p className={`mb-4 mt-0.5 ${HINT}`}>
+          Elige si el producto entra al inventario o sale de él.
+        </p>
 
         {productsError ? (
           <Alert type="error">{productsError}</Alert>
         ) : productsLoading && products.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
-            Cargando productos...
-          </p>
+          <ListSkeleton rows={3} label="Cargando productos..." />
         ) : products.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
+          <p className={`${PANEL} ${EMPTY}`}>
             No hay productos registrados todavía. Crea uno en la pestaña &quot;Productos&quot; antes
             de registrar movimientos.
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid gap-5 min-[860px]:grid-cols-2 min-[1200px]:gap-6">
             <MovementForm
               title="Registrar entrada"
               actionLabel="Guardar entrada"
@@ -102,27 +94,26 @@ function Movements() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Historial de movimientos</h2>
-            <p className="text-sm text-slate-500">
-              Entradas y salidas registradas, con su fecha y cantidad.
-            </p>
-          </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-            {loading ? 'Cargando...' : `${total} ${total === 1 ? 'movimiento' : 'movimientos'}`}
-          </span>
+      <section aria-labelledby="historial-movimientos">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-8">
+          <h2 id="historial-movimientos" className={SECTION_TITLE}>
+            Historial de movimientos
+          </h2>
+          <p className={`tabular-nums ${HINT}`}>
+            {loading
+              ? 'Cargando...'
+              : `${formatNumber(total)} ${total === 1 ? 'movimiento' : 'movimientos'}`}
+          </p>
         </div>
-        <div className="p-4">
-          {loading ? (
-            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
-              Cargando historial...
-            </p>
-          ) : (
+        {loading && movements.length === 0 ? (
+          <ListSkeleton rows={6} label="Cargando historial..." />
+        ) : error && movements.length === 0 ? (
+          <p className={HINT}>No se pudo cargar esta información.</p>
+        ) : (
+          <div aria-busy={loading} className={loading ? 'opacity-60' : ''}>
             <MovementHistoryTable movements={movements} />
-          )}
-        </div>
+          </div>
+        )}
         <Pagination
           page={page}
           totalPages={totalPages}

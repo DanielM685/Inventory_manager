@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { routes } from './routes'
 import NavBar from './NavBar'
+import symbol from '../assets/cmine-symbol.png'
 
 // Responsable de decidir que pagina se muestra. Sin React Router: navegacion
 // por estado local, suficiente mientras las paginas sean pocas y no haya
@@ -11,19 +12,19 @@ function AppNavigator() {
   const ActivePage = activeRoute.Component
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto w-full max-w-7xl px-4 pt-3 sm:px-6">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-sm font-semibold tracking-tight text-slate-900">Inventario</span>
-            <span className="text-xs text-slate-500">
-              Consultorio &middot; stock, movimientos y ventas
+    <div className="min-h-screen bg-white text-ink-900">
+      <header className="sticky top-0 z-20 bg-ink-100">
+        <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-stretch justify-between gap-6 px-8 min-[1200px]:h-20 min-[1200px]:px-14">
+          <div className="flex shrink-0 items-center gap-3">
+            <img src={symbol} alt="" width="48" height="48" className="h-12 w-12" />
+            <span className="sr-only text-[22px] min-[760px]:not-sr-only tracking-[0.05em] text-brown-600">
+              C&apos;MINE
             </span>
           </div>
           <NavBar routes={routes} activeKey={activeKey} onSelect={setActiveKey} />
         </div>
       </header>
-      <main key={activeKey} className="mx-auto w-full max-w-7xl animate-fade-in px-4 py-6 sm:px-6">
+      <main key={activeKey} className="animate-fade-in">
         <ActivePage />
       </main>
     </div>

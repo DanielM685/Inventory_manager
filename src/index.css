@@ -2,6 +2,60 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Kumbh Sans (OFL), incluida en la app para que funcione sin conexion. */
+@font-face {
+  font-family: 'Kumbh Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url('./assets/fonts/kumbh-sans-latin-wght-normal.woff2') format('woff2');
+}
+
+@layer base {
+  html {
+    scrollbar-color: theme('colors.ink.300') transparent;
+  }
+
+  body {
+    @apply bg-white text-ink-900 antialiased;
+    accent-color: theme('colors.brown.600');
+    caret-color: theme('colors.brown.600');
+  }
+
+  ::selection {
+    background: theme('colors.gold.pale');
+    color: theme('colors.ink.900');
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  table,
+  input {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.brown.600');
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Select con flecha propia, del mismo trazo que los iconos. */
+  .select-field {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236B5B49' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    text-overflow: ellipsis;
+  }
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -13,14 +67,30 @@
   }
 }
 
+/* La linea del Dashboard: palida mientras carga y dorada, de izquierda a
+   derecha, cuando llegan los datos. */
+@keyframes traceLine {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 @layer utilities {
   .animate-fade-in {
     animation: fadeIn 0.15s ease-out both;
   }
+
+  .animate-trace-line {
+    animation: traceLine 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-trace-line {
     animation: none;
   }
 }

@@ -1,7 +1,7 @@
 const VARIANTS = {
   success: {
-    container: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    icon: 'text-emerald-500',
+    container: 'border-moss-200 bg-moss-50 text-moss-800',
+    icon: 'text-moss-500',
     role: 'status',
     path: (
       <>
@@ -11,8 +11,8 @@ const VARIANTS = {
     )
   },
   error: {
-    container: 'border-red-200 bg-red-50 text-red-800',
-    icon: 'text-red-500',
+    container: 'border-brick-200 bg-brick-50 text-brick-800',
+    icon: 'text-brick-500',
     role: 'alert',
     path: (
       <>
@@ -23,8 +23,8 @@ const VARIANTS = {
     )
   },
   warning: {
-    container: 'border-amber-200 bg-amber-50 text-amber-800',
-    icon: 'text-amber-500',
+    container: 'border-ochre-200 bg-ochre-50 text-ochre-800',
+    icon: 'text-ochre-500',
     role: 'alert',
     path: (
       <>
@@ -35,8 +35,8 @@ const VARIANTS = {
     )
   },
   info: {
-    container: 'border-sky-200 bg-sky-50 text-sky-800',
-    icon: 'text-sky-500',
+    container: 'border-ink-200 bg-ink-50 text-ink-800',
+    icon: 'text-ink-500',
     role: 'status',
     path: (
       <>
@@ -54,7 +54,7 @@ function Alert({ type = 'error', children }) {
   return (
     <div
       role={variant.role}
-      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-sm ${variant.container}`}
+      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-[15px] ${variant.container}`}
     >
       <svg
         viewBox="0 0 24 24"

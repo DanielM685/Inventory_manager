@@ -1,8 +1,10 @@
+import NavIcon from './NavIcon'
+
 function NavBar({ routes, activeKey, onSelect }) {
   return (
     <nav
       aria-label="Secciones de la aplicación"
-      className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-2"
+      className="flex min-w-0 items-stretch gap-3 overflow-x-auto min-[860px]:gap-5 min-[1080px]:gap-8"
     >
       {routes.map((route) => {
         const isActive = activeKey === route.key
@@ -13,12 +15,13 @@ function NavBar({ routes, activeKey, onSelect }) {
             type="button"
             onClick={() => onSelect(route.key)}
             aria-current={isActive ? 'page' : undefined}
-            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+            className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap border-b-4 border-t-4 border-t-transparent px-1 text-[15px] font-medium transition-colors focus-visible:-outline-offset-4 ${
               isActive
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'border-b-gold text-ink-900'
+                : 'border-b-transparent text-ink-500 hover:border-b-ink-300 hover:text-ink-900 active:text-brown-600'
             }`}
           >
+            <NavIcon name={route.key} />
             {route.label}
           </button>
         )

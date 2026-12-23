@@ -1,11 +1,18 @@
 import { useState } from 'react'
+import {
+  BUTTON_PRIMARY,
+  FIELD,
+  LABEL,
+  PANEL,
+  ROW_ACTION_DANGER,
+  ROW_ACTION_DEFAULT,
+  SECTION_TITLE,
+  SELECT
+} from './styles'
 import { todayIso } from '../utils/date'
+import { formatMoney } from '../utils/format'
 
 const emptyLine = { product_id: '', quantity: '', unit_price: '' }
-
-function formatMoney(amount) {
-  return amount.toLocaleString('es-CO')
-}
 
 function lineSubtotal(line) {
   const quantity = Number(line.quantity)
@@ -63,117 +70,116 @@ function SaleForm({ products, submitting, onSubmit }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
-    >
-      <h2 className="text-lg font-semibold text-slate-800">Registrar venta</h2>
+    <form onSubmit={handleSubmit} className={PANEL}>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <h2 className={SECTION_TITLE}>Registrar venta</h2>
+        <label className={`${LABEL} w-44`}>
+          Fecha de la venta
+          <input
+            type="date"
+            value={saleDate}
+            onChange={(e) => setSaleDate(e.target.value)}
+            className={FIELD}
+            disabled={submitting}
+            required
+          />
+        </label>
+      </div>
 
-      <label className="flex max-w-[12rem] flex-col gap-1 text-sm text-slate-600">
-        Fecha de la venta
-        <input
-          type="date"
-          value={saleDate}
-          onChange={(e) => setSaleDate(e.target.value)}
-          className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
-          disabled={submitting}
-          required
-        />
-      </label>
-
-      <div className="flex flex-col gap-2">
-        {lines.map((line, index) => (
-          <div
-            key={index}
-            className="flex flex-wrap items-end gap-2 rounded border border-slate-100 p-2"
-          >
-            <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-sm text-slate-600">
-              Producto
-              <select
-                value={line.product_id}
-                onChange={(e) => updateLine(index, 'product_id', e.target.value)}
-                className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
-                disabled={submitting}
-                required
-              >
-                <option value="" disabled>
-                  Selecciona un producto
-                </option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name} (stock: {product.quantity})
+      <div className="mt-5 flex flex-col gap-3">
+        {lines.map((line, index) => {
+          // En ventanas anchas las etiquetas de la primera linea sirven de encabezado.
+          const caption = index > 0 ? 'min-[760px]:sr-only' : ''
+          return (
+            <div
+              key={index}
+              className="grid grid-cols-2 items-end gap-x-4 gap-y-3 border-b border-ink-300 pb-4 min-[760px]:grid-cols-[minmax(0,1fr)_96px_136px_120px_64px] min-[760px]:border-0 min-[760px]:pb-0"
+            >
+              <label className={`${LABEL} col-span-2 min-[760px]:col-span-1`}>
+                <span className={caption}>Producto</span>
+                <select
+                  value={line.product_id}
+                  onChange={(e) => updateLine(index, 'product_id', e.target.value)}
+                  className={SELECT}
+                  disabled={submitting}
+                  required
+                >
+                  <option value="" disabled>
+                    Selecciona un producto
                   </option>
-                ))}
-              </select>
-            </label>
+                  {products.map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.name} (stock: {product.quantity})
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <label className="flex w-24 flex-col gap-1 text-sm text-slate-600">
-              Cantidad
-              <input
-                type="number"
-                min="1"
-                step="1"
-                inputMode="numeric"
-                value={line.quantity}
-                onChange={(e) => updateLine(index, 'quantity', e.target.value)}
-                className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
-                disabled={submitting}
-                required
-              />
-            </label>
+              <label className={LABEL}>
+                <span className={caption}>Cantidad</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  value={line.quantity}
+                  onChange={(e) => updateLine(index, 'quantity', e.target.value)}
+                  className={`${FIELD} text-right`}
+                  disabled={submitting}
+                  required
+                />
+              </label>
 
-            <label className="flex w-32 flex-col gap-1 text-sm text-slate-600">
-              Precio de venta
-              <input
-                type="number"
-                min="0"
-                step="1"
-                inputMode="numeric"
-                value={line.unit_price}
-                onChange={(e) => updateLine(index, 'unit_price', e.target.value)}
-                className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
-                disabled={submitting}
-                required
-              />
-            </label>
+              <label className={LABEL}>
+                <span className={caption}>Precio de venta</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputMode="numeric"
+                  value={line.unit_price}
+                  onChange={(e) => updateLine(index, 'unit_price', e.target.value)}
+                  className={`${FIELD} text-right`}
+                  disabled={submitting}
+                  required
+                />
+              </label>
 
-            <p className="w-24 pb-2 text-sm text-slate-500">${formatMoney(lineSubtotal(line))}</p>
+              <p className="flex h-[42px] items-center text-[15px] font-semibold tabular-nums text-ink-900 min-[760px]:justify-end">
+                {formatMoney(lineSubtotal(line))}
+              </p>
 
-            {lines.length > 1 && (
-              <button
-                type="button"
-                onClick={() => removeLine(index)}
-                disabled={submitting}
-                className="mb-0.5 text-sm text-red-600 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Quitar
-              </button>
-            )}
-          </div>
-        ))}
+              <div className="flex h-[42px] items-center justify-end">
+                {lines.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeLine(index)}
+                    disabled={submitting}
+                    className={ROW_ACTION_DANGER}
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        })}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-        <button
-          type="button"
-          onClick={addLine}
-          disabled={submitting}
-          className="text-sm text-slate-600 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          + Agregar producto
-        </button>
+      <button
+        type="button"
+        onClick={addLine}
+        disabled={submitting}
+        className={`${ROW_ACTION_DEFAULT} -ml-2 mt-3`}
+      >
+        + Agregar producto
+      </button>
 
-        <p className="text-sm font-semibold text-slate-800">
-          Total: ${formatMoney(lines.reduce((sum, line) => sum + lineSubtotal(line), 0))}
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-t border-ink-300 pt-4">
+        <p className="text-[22px] font-semibold tabular-nums text-ink-900">
+          Total: {formatMoney(lines.reduce((sum, line) => sum + lineSubtotal(line), 0))}
         </p>
-      </div>
-
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <button type="submit" disabled={submitting} className={BUTTON_PRIMARY}>
           {submitting ? 'Guardando...' : 'Guardar venta'}
         </button>
       </div>
