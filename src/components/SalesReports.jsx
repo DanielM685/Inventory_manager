@@ -1,23 +1,22 @@
-function formatMoney(amount) {
-  return amount.toLocaleString('es-CO')
-}
-
-function formatPercent(ratio) {
-  return `${(ratio * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })}%`
-}
-
-const CARD_BASE = 'relative overflow-hidden rounded-xl border border-ink-200 bg-white p-4 shadow-sm'
-const CARD_LABEL = 'text-xs font-medium text-ink-500'
-const CARD_VALUE = 'mt-2 text-2xl font-semibold tabular-nums leading-tight'
-const CARD_HINT = 'mt-1 truncate text-xs tabular-nums text-ink-500'
+import ListSkeleton from './ListSkeleton'
+import {
+  EMPTY,
+  FIELD,
+  HINT,
+  LABEL,
+  SELECT,
+  TABLE,
+  TD,
+  TD_NUMBER,
+  TH,
+  TH_NUMBER,
+  TR
+} from './styles'
+import { formatMoney, formatNumber, formatPercent } from '../utils/format'
 
 function getMargin(summary) {
   if (!summary || !summary.revenue) return 0
   return summary.profit / summary.revenue
-}
-
-function getAccent(tone) {
-  return tone === 'loss' ? 'bg-brick-500' : 'bg-brown-500'
 }
 
 const METRIC_LABELS = {
@@ -27,8 +26,21 @@ const METRIC_LABELS = {
   margin: 'margen'
 }
 
-const NUMERIC_CELL = 'py-3 pl-4 text-right tabular-nums'
-const NUMERIC_HEAD = 'py-2 pl-4 text-right font-medium'
+function Figure({ label, value, hint, loss = false }) {
+  return (
+    <div>
+      <dt className={HINT}>{label}</dt>
+      <dd>
+        <span
+          className={`block text-[26px] font-semibold leading-[1.35] tabular-nums min-[1200px]:text-[32px] ${loss ? 'text-brick-600' : 'text-ink-900'}`}
+        >
+          {value}
+        </span>
+        <span className={`tabular-nums ${HINT}`}>{hint}</span>
+      </dd>
+    </div>
+  )
+}
 
 function SalesReports({
   from,
@@ -45,84 +57,67 @@ function SalesReports({
   const isLoss = (summary?.profit ?? 0) < 0
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-end gap-4">
-          <label className="flex flex-col gap-1">
-            <span className={CARD_LABEL}>Desde</span>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => onFromChange(e.target.value)}
-              className="rounded-md border border-ink-300 bg-white px-3 py-2 text-sm text-ink-700 shadow-sm outline-none transition focus:border-ink-400 focus:ring-2 focus:ring-ink-200"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className={CARD_LABEL}>Hasta</span>
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => onToChange(e.target.value)}
-              className="rounded-md border border-ink-300 bg-white px-3 py-2 text-sm text-ink-700 shadow-sm outline-none transition focus:border-ink-400 focus:ring-2 focus:ring-ink-200"
-            />
-          </label>
-          <p className="pb-2 text-xs text-ink-500">
-            Deja los campos vacíos para ver todo el historial.
-          </p>
-        </div>
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-end gap-4">
+        <label className={`${LABEL} w-44`}>
+          Desde
+          <input
+            type="date"
+            value={from}
+            onChange={(e) => onFromChange(e.target.value)}
+            className={FIELD}
+          />
+        </label>
+        <label className={`${LABEL} w-44`}>
+          Hasta
+          <input
+            type="date"
+            value={to}
+            onChange={(e) => onToChange(e.target.value)}
+            className={FIELD}
+          />
+        </label>
+        <p className={`pb-2.5 ${HINT}`}>Deja los campos vacíos para ver todo el historial.</p>
       </div>
 
       {loading ? (
-        <p className="rounded-xl border border-dashed border-ink-200 bg-white px-4 py-6 text-center text-sm text-ink-500">
-          Cargando reportes...
-        </p>
+        <ListSkeleton rows={6} label="Cargando reportes..." />
       ) : (
-        <div className="flex flex-col gap-6">
-          <section>
-            <h3 className="mb-3 text-xs font-semibold text-ink-500">Resumen del periodo</h3>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className={CARD_BASE}>
-                <span className="absolute inset-x-0 top-0 h-1 bg-ink-300" aria-hidden="true" />
-                <p className={CARD_LABEL}>Ventas</p>
-                <p className={`${CARD_VALUE} text-ink-900`}>{summary.sales_count}</p>
-                <p className={CARD_HINT}>registradas</p>
-              </div>
-              <div className={CARD_BASE}>
-                <span className="absolute inset-x-0 top-0 h-1 bg-moss-500" aria-hidden="true" />
-                <p className={CARD_LABEL}>Ingresos</p>
-                <p className={`${CARD_VALUE} text-moss-700`}>${formatMoney(summary.revenue)}</p>
-                <p className={CARD_HINT}>total vendido</p>
-              </div>
-              <div className={CARD_BASE}>
-                <span className="absolute inset-x-0 top-0 h-1 bg-ochre-500" aria-hidden="true" />
-                <p className={CARD_LABEL}>Costo total</p>
-                <p className={`${CARD_VALUE} text-ochre-700`}>${formatMoney(summary.cost)}</p>
-                <p className={CARD_HINT}>costo de productos</p>
-              </div>
-              <div className={CARD_BASE}>
-                <span
-                  className={`absolute inset-x-0 top-0 h-1 ${getAccent(isLoss && 'loss')}`}
-                  aria-hidden="true"
-                />
-                <p className={CARD_LABEL}>Ganancia</p>
-                <p className={`${CARD_VALUE} ${isLoss ? 'text-brick-700' : 'text-brown-700'}`}>
-                  ${formatMoney(summary.profit)}
-                </p>
-                <p className={CARD_HINT}>{formatPercent(margin)} de margen</p>
-              </div>
-            </div>
+        <>
+          <section aria-labelledby="resumen-periodo">
+            <h3 id="resumen-periodo" className="mb-3 text-lg font-semibold text-ink-900">
+              Resumen del periodo
+            </h3>
+            <dl className="grid grid-cols-2 gap-x-8 gap-y-5 min-[760px]:grid-cols-4">
+              <Figure label="Ventas" value={formatNumber(summary.sales_count)} hint="registradas" />
+              <Figure label="Ingresos" value={formatMoney(summary.revenue)} hint="total vendido" />
+              <Figure
+                label="Costo total"
+                value={formatMoney(summary.cost)}
+                hint="costo de productos"
+              />
+              <Figure
+                label="Ganancia"
+                value={formatMoney(summary.profit)}
+                hint={`${formatPercent(margin)} de margen`}
+                loss={isLoss}
+              />
+            </dl>
           </section>
 
-          <div className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
+          <section aria-labelledby="productos-vendidos">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-ink-800">Productos</h3>
-                <p className="text-xs text-ink-500">Ordenados por {METRIC_LABELS[metric]}</p>
+                <h3 id="productos-vendidos" className="text-lg font-semibold text-ink-900">
+                  Productos
+                </h3>
+                <p className={HINT}>Ordenados por {METRIC_LABELS[metric]}</p>
               </div>
               <select
+                aria-label="Orden de los productos"
                 value={metric}
                 onChange={(e) => onMetricChange(e.target.value)}
-                className="rounded-md border border-ink-300 bg-white px-2 py-1.5 text-sm text-ink-700 shadow-sm outline-none transition focus:border-ink-400 focus:ring-2 focus:ring-ink-200"
+                className={`${SELECT} max-w-[280px]`}
               >
                 {Object.entries(METRIC_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -133,52 +128,41 @@ function SalesReports({
             </div>
 
             {topProducts.length === 0 ? (
-              <p className="px-4 py-6 text-center text-sm text-ink-500">
-                No hay ventas en el rango seleccionado.
-              </p>
+              <p className={EMPTY}>No hay ventas en el rango seleccionado.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
+                <table className={TABLE}>
                   <thead>
-                    <tr className="border-b border-ink-200 bg-ink-50/60 text-left text-xs text-ink-500">
-                      <th className="py-2 pl-4 pr-4 font-medium">Producto</th>
-                      <th className={NUMERIC_HEAD}>Cantidad</th>
-                      <th className={NUMERIC_HEAD}>Ingresos</th>
-                      <th className={NUMERIC_HEAD}>Ganancia</th>
-                      <th className={`${NUMERIC_HEAD} pr-4`}>Margen</th>
+                    <tr>
+                      <th className={TH}>Producto</th>
+                      <th className={TH_NUMBER}>Cantidad</th>
+                      <th className={TH_NUMBER}>Ingresos</th>
+                      <th className={TH_NUMBER}>Ganancia</th>
+                      <th className={TH_NUMBER}>Margen</th>
                     </tr>
                   </thead>
                   <tbody>
                     {topProducts.map((item) => (
-                      <tr
-                        key={item.product_id}
-                        className="border-b border-ink-100 transition-colors last:border-0 hover:bg-ink-50"
-                      >
-                        <td className="py-3 pl-4 pr-4 font-medium text-ink-800">
-                          {item.product_name}
-                        </td>
-                        <td className={`${NUMERIC_CELL} text-ink-600`}>{item.quantity_sold}</td>
-                        <td className={`${NUMERIC_CELL} text-ink-600`}>
-                          ${formatMoney(item.revenue)}
-                        </td>
+                      <tr key={item.product_id} className={TR}>
+                        <td className={`${TD} font-semibold text-ink-900`}>{item.product_name}</td>
+                        <td className={TD_NUMBER}>{formatNumber(item.quantity_sold)}</td>
+                        <td className={TD_NUMBER}>{formatMoney(item.revenue)}</td>
                         <td
-                          className={`${NUMERIC_CELL} font-medium ${
-                            item.profit < 0 ? 'text-brick-700' : 'text-ink-800'
+                          className={`py-2.5 pr-4 text-right font-semibold tabular-nums ${
+                            item.profit < 0 ? 'text-brick-600' : 'text-ink-900'
                           }`}
                         >
-                          ${formatMoney(item.profit)}
+                          {formatMoney(item.profit)}
                         </td>
-                        <td className={`${NUMERIC_CELL} pr-4 text-ink-600`}>
-                          {formatPercent(item.margin)}
-                        </td>
+                        <td className={TD_NUMBER}>{formatPercent(item.margin)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
-          </div>
-        </div>
+          </section>
+        </>
       )}
     </div>
   )

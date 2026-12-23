@@ -1,17 +1,10 @@
 import { useDashboard } from '../hooks/useDashboard'
 import ContinuousLine from '../components/ContinuousLine'
+import ListSkeleton from '../components/ListSkeleton'
 import LowStockTable from '../components/LowStockTable'
 import MovementHistoryTable from '../components/MovementHistoryTable'
 import Alert from '../components/Alert'
-
-function formatNumber(value) {
-  return value.toLocaleString('es-CO')
-}
-
-function formatMoney(amount) {
-  const sign = amount < 0 ? '−' : ''
-  return `${sign}$${formatNumber(Math.abs(amount))}`
-}
+import { formatMoney, formatNumber } from '../utils/format'
 
 function Figure({ label, value, lead = false, alert = false }) {
   return (
@@ -28,16 +21,6 @@ function Figure({ label, value, lead = false, alert = false }) {
       >
         {value}
       </dd>
-    </div>
-  )
-}
-
-function ListSkeleton({ rows }) {
-  return (
-    <div className="flex flex-col gap-4" aria-hidden="true">
-      {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="h-7 rounded bg-ink-100" />
-      ))}
     </div>
   )
 }

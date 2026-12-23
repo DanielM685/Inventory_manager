@@ -106,23 +106,23 @@ Neutros cálidos y tinta marrón, con el oro de la marca como único acento. Los
 
 - **Display** (600, 54px; 38px por debajo de 1200px): cifra principal de cada mitad del Dashboard.
 - **Headline** (600, 28px; 24px por debajo de 1200px): título de pantalla.
-- **Title** (600, 20px en el Dashboard y 18px en las demás): secciones.
-- **Body** (400 a 600, 15px en el Dashboard y 14px en las demás): datos y texto.
-- **Label** (500, 12 a 13px): encabezados de tabla, en minúscula normal.
+- **Title** (600, 20px; 18px en subsecciones): secciones.
+- **Body** (400 a 600, 15px; 14px en textos de ayuda): datos y texto.
+- **Label** (500, 13px): encabezados de tabla, en minúscula normal.
 
 Las cifras usan `tabular-nums`.
 
 ## Layout
 
 - Cabecera fija de 72px (80px desde 1200px) con el símbolo, C'MINE y cinco secciones.
-- El Dashboard llega a 1440px, con márgenes de 32px o 56px. Las demás pantallas se centran en 1024px o 768px.
+- Todas las pantallas llegan a 1440px, con márgenes de 32px o 56px, alineadas con la cabecera.
 - El Dashboard divide el trabajo en 5/7 columnas y pasa a una por debajo de 860px.
 - Los iconos del menú aparecen desde 1080px. Por debajo de 760px se oculta el nombre junto al símbolo.
 - La ventana de referencia es 1000×700.
 
 ## Elevation & Depth
 
-El marco y el Dashboard son planos: separan con espacio, líneas de 1px y el fondo hueso. Las demás pantallas conservan paneles con borde y una sombra mínima (`0 1px 2px 0 rgb(0 0 0 / 0.05)`).
+La interfaz es plana: separa con espacio, líneas de 1px y el fondo hueso. Solo los diálogos se elevan (`0 16px 40px rgb(33 26 19 / 0.24)`) sobre un velo de tinta al 50 %.
 
 ## Shapes
 
@@ -133,6 +133,16 @@ Trazos de grosor constante y curvas amplias, como el símbolo. Botones y campos 
 ### Buttons
 
 Sólidos y directos. Fondo marrón con texto blanco; al pasar el cursor se oscurecen, y deshabilitados bajan a 60 % de opacidad. Guardar entrada usa musgo y guardar salida usa siena.
+
+Los secundarios son blancos con borde `ink-400`. Las acciones de fila son texto: marrón, o ladrillo si eliminan o anulan. Las clases compartidas están en `src/components/styles.js`.
+
+### Forms
+
+Lo que se registra va en un panel hueso, sin borde ni sombra. Campos blancos de 42px con borde `ink-400` (#7F7160), que sobre blanco supera 3:1. Las cantidades y los montos se alinean a la derecha.
+
+### Confirm Dialog
+
+`ConfirmDialog.jsx`. Pregunta en el título, consecuencia debajo y un verbo concreto en el botón. El foco empieza en la opción que no cambia nada y Escape cancela. Ladrillo solo si la acción elimina o anula.
 
 ### Navigation
 

@@ -1,24 +1,9 @@
+import DirectionIcon from './DirectionIcon'
+
 const dateFormatter = new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short' })
 
 function formatDate(isoString) {
   return dateFormatter.format(new Date(isoString))
-}
-
-function DirectionIcon({ isEntry }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-3.5 w-3.5 shrink-0 translate-y-0.5"
-      aria-hidden="true"
-    >
-      <path d={isEntry ? 'M8 14V2M3.5 6.5 8 2l4.5 4.5' : 'M8 2v12M3.5 9.5 8 14l4.5-4.5'} />
-    </svg>
-  )
 }
 
 function MovementHistoryTable({ movements }) {
@@ -52,7 +37,7 @@ function MovementHistoryTable({ movements }) {
                     className={`inline-flex items-baseline gap-1.5 font-medium ${tone}`}
                     aria-label={isEntry ? 'Movimiento de entrada' : 'Movimiento de salida'}
                   >
-                    <DirectionIcon isEntry={isEntry} />
+                    <DirectionIcon isEntry={isEntry} className="h-3.5 w-3.5 translate-y-0.5" />
                     {isEntry ? 'Entrada' : 'Salida'}
                   </span>
                 </td>

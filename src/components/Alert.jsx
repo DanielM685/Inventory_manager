@@ -54,7 +54,7 @@ function Alert({ type = 'error', children }) {
   return (
     <div
       role={variant.role}
-      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-sm ${variant.container}`}
+      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-[15px] ${variant.container}`}
     >
       <svg
         viewBox="0 0 24 24"
