@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T06:27:40.839Z",
+  "title": "Design System: Inventario Consultorio",
+  "extensions": {
+    "colorMeta": {
+      "gold": {
+        "role": "primary",
+        "displayName": "Oro C'MINE",
+        "canonical": "#C9A02C",
+        "tonalRamp": [
+          "#3D300C",
+          "#6B5516",
+          "#997A20",
+          "#C9A02C",
+          "#D6B65E",
+          "#E0CA8F",
+          "#E9DFC6",
+          "#F6F1E2"
+        ]
+      },
+      "gold-pale": {
+        "role": "primary",
+        "displayName": "Oro pálido",
+        "canonical": "#E9DFC6",
+        "tonalRamp": [
+          "#3D300C",
+          "#6B5516",
+          "#997A20",
+          "#C9A02C",
+          "#D6B65E",
+          "#E0CA8F",
+          "#E9DFC6",
+          "#F6F1E2"
+        ]
+      },
+      "brown-action": {
+        "role": "primary",
+        "displayName": "Marrón de acción",
+        "canonical": "#6B3F12",
+        "tonalRamp": [
+          "#2B1906",
+          "#52300D",
+          "#6B3F12",
+          "#8A4B08",
+          "#B07A45",
+          "#D3B48F",
+          "#EFE0CB",
+          "#F8F1E7"
+        ]
+      },
+      "brown-action-deep": {
+        "role": "primary",
+        "displayName": "Marrón profundo",
+        "canonical": "#52300D",
+        "tonalRamp": [
+          "#2B1906",
+          "#52300D",
+          "#6B3F12",
+          "#8A4B08",
+          "#B07A45",
+          "#D3B48F",
+          "#EFE0CB",
+          "#F8F1E7"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Blanco",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#211A13",
+          "#2F261C",
+          "#43372A",
+          "#574939",
+          "#6B5B49",
+          "#CFC4B5",
+          "#E6DED3",
+          "#F3EFE9"
+        ]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Hueso",
+        "canonical": "#F3EFE9",
+        "tonalRamp": [
+          "#211A13",
+          "#2F261C",
+          "#43372A",
+          "#574939",
+          "#6B5B49",
+          "#CFC4B5",
+          "#E6DED3",
+          "#F3EFE9"
+        ]
+      },
+      "bone-line": {
+        "role": "neutral",
+        "displayName": "Línea hueso",
+        "canonical": "#E6DED3",
+        "tonalRamp": [
+          "#211A13",
+          "#2F261C",
+          "#43372A",
+          "#574939",
+          "#6B5B49",
+          "#CFC4B5",
+          "#E6DED3",
+          "#F3EFE9"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#211A13",
+        "tonalRamp": [
+          "#211A13",
+          "#2F261C",
+          "#43372A",
+          "#574939",
+          "#6B5B49",
+          "#CFC4B5",
+          "#E6DED3",
+          "#F3EFE9"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "#6B5B49",
+        "tonalRamp": [
+          "#211A13",
+          "#2F261C",
+          "#43372A",
+          "#574939",
+          "#6B5B49",
+          "#CFC4B5",
+          "#E6DED3",
+          "#F3EFE9"
+        ]
+      },
+      "moss-entry": {
+        "role": "tertiary",
+        "displayName": "Musgo",
+        "canonical": "#2F6B5A",
+        "tonalRamp": [
+          "#132C25",
+          "#204A3F",
+          "#285B4D",
+          "#2F6B5A",
+          "#3F8571",
+          "#85B3A5",
+          "#C2D9D0",
+          "#EDF4F1"
+        ]
+      },
+      "sienna-exit": {
+        "role": "tertiary",
+        "displayName": "Siena",
+        "canonical": "#8A4B08",
+        "tonalRamp": [
+          "#3A2003",
+          "#5A3205",
+          "#753F06",
+          "#8A4B08",
+          "#A9601A",
+          "#D09A66",
+          "#EBCFB2",
+          "#FBF1E8"
+        ]
+      },
+      "brick-alert": {
+        "role": "tertiary",
+        "displayName": "Ladrillo",
+        "canonical": "#A8321F",
+        "tonalRamp": [
+          "#46130B",
+          "#6F1F12",
+          "#8E2817",
+          "#A8321F",
+          "#C4412F",
+          "#E39D90",
+          "#EFC0B7",
+          "#FCF0ED"
+        ]
+      },
+      "ochre-warning": {
+        "role": "tertiary",
+        "displayName": "Ocre",
+        "canonical": "#735306",
+        "tonalRamp": [
+          "#352603",
+          "#573F05",
+          "#735306",
+          "#8A6508",
+          "#B5860F",
+          "#D3B45A",
+          "#E9D390",
+          "#FBF5E3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Cifra principal de cada mitad del Dashboard."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de pantalla."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Secciones."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Datos y texto."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Encabezados de tabla."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Paneles de las pantallas de registro."
+      }
+    ],
+    "motion": [
+      {
+        "name": "trace-line",
+        "value": "0.7s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "La línea se completa al llegar los datos."
+      },
+      {
+        "name": "fade-in",
+        "value": "0.15s ease-out",
+        "purpose": "Cambio de pantalla."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wordmark",
+        "value": "760px"
+      },
+      {
+        "name": "columns",
+        "value": "860px"
+      },
+      {
+        "name": "nav-icons",
+        "value": "1080px"
+      },
+      {
+        "name": "wide",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal.",
+      "html": "<button class=\"ds-btn\">Nuevo producto</button>",
+      "css": ".ds-btn{font-family:'Kumbh Sans','Segoe UI',sans-serif;background:#6B3F12;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;transition:background .15s}.ds-btn:hover{background:#52300D}.ds-btn:active{background:#52300D}.ds-btn:focus-visible{outline:2px solid #6B3F12;outline-offset:2px}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "description": "Acción alternativa.",
+      "html": "<button class=\"ds-btn2\">Restaurar</button>",
+      "css": ".ds-btn2{font-family:'Kumbh Sans','Segoe UI',sans-serif;background:#fff;color:#43372A;border:1px solid #CFC4B5;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600}.ds-btn2:hover,.ds-btn2:active{background:#FAF8F5}.ds-btn2:focus-visible{outline:2px solid #6B3F12;outline-offset:2px}"
+    },
+    {
+      "name": "Navegación",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Secciones de la app.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-on\" aria-current=\"page\">Dashboard</button><button>Productos</button></nav>",
+      "css": ".ds-nav{display:flex;gap:20px;height:72px;padding:0 16px;background:#F3EFE9}.ds-nav button{font-family:'Kumbh Sans','Segoe UI',sans-serif;font-size:15px;font-weight:500;color:#6B5B49;background:none;border:0;border-block:4px solid transparent;padding:0 4px}.ds-nav button:hover{color:#211A13;border-bottom-color:#CFC4B5}.ds-nav button:active{color:#6B3F12}.ds-nav .ds-on{color:#211A13;border-bottom-color:#C9A02C}.ds-nav button:focus-visible{outline:2px solid #6B3F12;outline-offset:-4px}"
+    },
+    {
+      "name": "Medidor de stock",
+      "kind": "custom",
+      "description": "Cantidad disponible respecto a la mínima.",
+      "html": "<div class=\"ds-meter\"><p><b>Suero oral 500ml</b><span>2 de 3</span></p><i><em></em></i></div>",
+      "css": ".ds-meter{font-family:'Kumbh Sans','Segoe UI',sans-serif;width:320px;font-size:15px;color:#211A13}.ds-meter p{display:flex;justify-content:space-between;margin:0 0 6px}.ds-meter b{font-weight:600}.ds-meter span{font-size:14px;color:#6B5B49}.ds-meter i{display:flex;align-items:center;height:6px;background:linear-gradient(#E6DED3,#E6DED3) center/100% 2px no-repeat}.ds-meter em{width:66.6%;height:6px;background:#C9A02C}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "description": "Entrada de texto.",
+      "html": "<input class=\"ds-input\" placeholder=\"Buscar por nombre...\">",
+      "css": ".ds-input{font-family:'Kumbh Sans','Segoe UI',sans-serif;width:280px;border:1px solid #CFC4B5;border-radius:8px;padding:10px 12px;font-size:14px;color:#2F261C}.ds-input::placeholder{color:#7F7160}.ds-input:hover{border-color:#7F7160}.ds-input:focus-visible{outline:0;border-color:#8A4B08;box-shadow:0 0 0 2px rgb(138 75 8 / .3)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Trazo continuo",
+    "overview": "**Creative North Star: \"Trazo continuo\"**\n\nEl símbolo de C'MINE está dibujado con una sola línea. La interfaz usa ese mismo trazo para unir las dos mitades del negocio: el dinero y el stock. Todo lo demás es sobrio, claro y fácil de leer.",
+    "keyCharacteristics": [
+      "Fondo blanco y cabecera hueso.",
+      "Oro solo como trazo, nunca como texto.",
+      "Una familia tipográfica, incluida en la app.",
+      "Iconos de línea con extremos redondos."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Is Line Rule",
+        "body": "El oro no se usa en texto: sobre blanco solo alcanza 2,46:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Words First Rule",
+        "body": "Ningún estado depende solo del color: siempre lleva texto o signo.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** usar marrón (#6B3F12) en acciones y enlaces.",
+      "**Do** mostrar «—» cuando un dato no se pudo cargar, nunca un cero falso.",
+      "**Do** dibujar los iconos nuevos como línea de 1,6 con extremos redondos.",
+      "**Do** incluir en la app cualquier fuente o imagen: la CSP bloquea recursos externos."
+    ],
+    "donts": [
+      "**Don't** escribir texto en oro.",
+      "**Don't** repetir la línea continua como adorno en otras pantallas: representa el vínculo entre ventas y stock.",
+      "**Don't** añadir tendencias o gráficos sin datos históricos que los respalden."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "4900157841893facc423a0afa2fc7d7d0e2cfb831467e11720d4dcbd4687568a"
+  }
+}

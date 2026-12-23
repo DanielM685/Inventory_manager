@@ -65,17 +65,17 @@ function SaleForm({ products, submitting, onSubmit }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+      className="flex flex-col gap-3 rounded-lg border border-ink-200 bg-white p-4 shadow-sm"
     >
-      <h2 className="text-lg font-semibold text-slate-800">Registrar venta</h2>
+      <h2 className="text-lg font-semibold text-ink-800">Registrar venta</h2>
 
-      <label className="flex max-w-[12rem] flex-col gap-1 text-sm text-slate-600">
+      <label className="flex max-w-[12rem] flex-col gap-1 text-sm text-ink-600">
         Fecha de la venta
         <input
           type="date"
           value={saleDate}
           onChange={(e) => setSaleDate(e.target.value)}
-          className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+          className="rounded border border-ink-300 px-3 py-2 text-sm disabled:bg-ink-100"
           disabled={submitting}
           required
         />
@@ -85,14 +85,14 @@ function SaleForm({ products, submitting, onSubmit }) {
         {lines.map((line, index) => (
           <div
             key={index}
-            className="flex flex-wrap items-end gap-2 rounded border border-slate-100 p-2"
+            className="flex flex-wrap items-end gap-2 rounded border border-ink-100 p-2"
           >
-            <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-sm text-slate-600">
+            <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-sm text-ink-600">
               Producto
               <select
                 value={line.product_id}
                 onChange={(e) => updateLine(index, 'product_id', e.target.value)}
-                className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                className="rounded border border-ink-300 px-3 py-2 text-sm disabled:bg-ink-100"
                 disabled={submitting}
                 required
               >
@@ -107,7 +107,7 @@ function SaleForm({ products, submitting, onSubmit }) {
               </select>
             </label>
 
-            <label className="flex w-24 flex-col gap-1 text-sm text-slate-600">
+            <label className="flex w-24 flex-col gap-1 text-sm text-ink-600">
               Cantidad
               <input
                 type="number"
@@ -116,13 +116,13 @@ function SaleForm({ products, submitting, onSubmit }) {
                 inputMode="numeric"
                 value={line.quantity}
                 onChange={(e) => updateLine(index, 'quantity', e.target.value)}
-                className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                className="rounded border border-ink-300 px-3 py-2 text-sm disabled:bg-ink-100"
                 disabled={submitting}
                 required
               />
             </label>
 
-            <label className="flex w-32 flex-col gap-1 text-sm text-slate-600">
+            <label className="flex w-32 flex-col gap-1 text-sm text-ink-600">
               Precio de venta
               <input
                 type="number"
@@ -131,20 +131,20 @@ function SaleForm({ products, submitting, onSubmit }) {
                 inputMode="numeric"
                 value={line.unit_price}
                 onChange={(e) => updateLine(index, 'unit_price', e.target.value)}
-                className="rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                className="rounded border border-ink-300 px-3 py-2 text-sm disabled:bg-ink-100"
                 disabled={submitting}
                 required
               />
             </label>
 
-            <p className="w-24 pb-2 text-sm text-slate-500">${formatMoney(lineSubtotal(line))}</p>
+            <p className="w-24 pb-2 text-sm text-ink-500">${formatMoney(lineSubtotal(line))}</p>
 
             {lines.length > 1 && (
               <button
                 type="button"
                 onClick={() => removeLine(index)}
                 disabled={submitting}
-                className="mb-0.5 text-sm text-red-600 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mb-0.5 text-sm text-brick-600 hover:text-brick-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Quitar
               </button>
@@ -153,17 +153,17 @@ function SaleForm({ products, submitting, onSubmit }) {
         ))}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+      <div className="flex items-center justify-between border-t border-ink-100 pt-3">
         <button
           type="button"
           onClick={addLine}
           disabled={submitting}
-          className="text-sm text-slate-600 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+          className="text-sm text-ink-600 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           + Agregar producto
         </button>
 
-        <p className="text-sm font-semibold text-slate-800">
+        <p className="text-sm font-semibold text-ink-800">
           Total: ${formatMoney(lines.reduce((sum, line) => sum + lineSubtotal(line), 0))}
         </p>
       </div>
@@ -172,7 +172,7 @@ function SaleForm({ products, submitting, onSubmit }) {
         <button
           type="submit"
           disabled={submitting}
-          className="rounded bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded bg-brown-600 px-4 py-2 text-sm font-medium text-white hover:bg-brown-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? 'Guardando...' : 'Guardar venta'}
         </button>

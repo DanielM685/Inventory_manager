@@ -57,9 +57,9 @@ function Sales() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
-      <header className="border-b border-slate-200 pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Ventas</h1>
-        <p className="mt-1 text-sm text-slate-500">
+      <header className="border-b border-ink-200 pb-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink-900">Ventas</h1>
+        <p className="mt-1 text-sm text-ink-500">
           Registra nuevas ventas, revisa el historial y analiza tus reportes.
         </p>
       </header>
@@ -74,11 +74,11 @@ function Sales() {
       {productsError ? (
         <Alert type="error">{productsError}</Alert>
       ) : productsLoading && products.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-200 bg-white px-4 py-6 text-center text-sm text-ink-500">
           Cargando productos...
         </p>
       ) : products.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-200 bg-white px-4 py-6 text-center text-sm text-ink-500">
           No hay productos registrados todavía. Crea uno en la pestaña &quot;Productos&quot; antes
           de registrar ventas.
         </p>
@@ -86,16 +86,16 @@ function Sales() {
         <SaleForm products={products} submitting={submitting} onSubmit={handleCreateSale} />
       )}
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-          <h2 className="text-lg font-semibold text-slate-900">Historial de ventas</h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+      <section className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-200 px-4 py-3">
+          <h2 className="text-lg font-semibold text-ink-900">Historial de ventas</h2>
+          <span className="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-600">
             {loading ? 'Cargando...' : `${total} ${total === 1 ? 'venta' : 'ventas'}`}
           </span>
         </div>
         <div className="p-4">
           {loading ? (
-            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+            <p className="rounded-xl border border-dashed border-ink-200 px-4 py-6 text-center text-sm text-ink-500">
               Cargando ventas...
             </p>
           ) : (
@@ -120,8 +120,8 @@ function Sales() {
       </section>
 
       <section>
-        <div className="mb-3 border-b border-slate-200 pb-2">
-          <h2 className="text-lg font-semibold text-slate-900">Reportes</h2>
+        <div className="mb-3 border-b border-ink-200 pb-2">
+          <h2 className="text-lg font-semibold text-ink-900">Reportes</h2>
         </div>
         {reports.error && (
           <div className="mb-3">

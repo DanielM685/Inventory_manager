@@ -1,195 +1,155 @@
 import { useDashboard } from '../hooks/useDashboard'
+import ContinuousLine from '../components/ContinuousLine'
 import LowStockTable from '../components/LowStockTable'
 import MovementHistoryTable from '../components/MovementHistoryTable'
 import Alert from '../components/Alert'
 
+function formatNumber(value) {
+  return value.toLocaleString('es-CO')
+}
+
 function formatMoney(amount) {
-  return amount.toLocaleString('es-CO')
+  const sign = amount < 0 ? '−' : ''
+  return `${sign}$${formatNumber(Math.abs(amount))}`
 }
 
-const ICONS = {
-  box: (
-    <svg
-      className="w-5 h-5"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.5}
-      viewBox="0 0 24 24"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-      <line x1="3" y1="9" x2="21" y2="9" />
-      <line x1="9" y1="21" x2="9" y2="3" />
-    </svg>
-  ),
-  alert: (
-    <svg
-      className="w-5 h-5"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.5}
-      viewBox="0 0 24 24"
-    >
-      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-  ),
-  clock: (
-    <svg
-      className="w-5 h-5"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.5}
-      viewBox="0 0 24 24"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
-  ),
-  dollar: (
-    <svg
-      className="w-5 h-5"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.5}
-      viewBox="0 0 24 24"
-    >
-      <line x1="12" y1="1" x2="12" y2="23" />
-      <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
-    </svg>
-  ),
-  trendingUp: (
-    <svg
-      className="w-5 h-5"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.5}
-      viewBox="0 0 24 24"
-    >
-      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-      <polyline points="17 6 23 6 23 12" />
-    </svg>
-  )
-}
-
-const CARD_CONFIG = {
-  'Productos registrados': {
-    icon: 'box',
-    leftBorder: 'border-l-slate-500',
-    iconColor: 'text-slate-500',
-    iconBg: 'bg-slate-50',
-    topBorder: 'border-t-4 border-t-slate-800'
-  },
-  'Productos con stock bajo': {
-    icon: 'alert',
-    leftBorder: 'border-l-emerald-500',
-    iconColor: 'text-emerald-500',
-    iconBg: 'bg-emerald-50',
-    topBorder: 'border-t-4 border-t-emerald-400'
-  },
-  'Movimientos (últimos 7 días)': {
-    icon: 'clock',
-    leftBorder: 'border-l-indigo-500',
-    iconColor: 'text-indigo-500',
-    iconBg: 'bg-indigo-50',
-    topBorder: 'border-t-4 border-t-indigo-600'
-  },
-  'Ingreso de hoy': {
-    icon: 'dollar',
-    leftBorder: 'border-l-emerald-500',
-    iconColor: 'text-emerald-600',
-    iconBg: 'bg-emerald-50',
-    topBorder: 'border-t-4 border-t-emerald-600'
-  },
-  'Ganancia total': {
-    icon: 'trendingUp',
-    leftBorder: 'border-l-emerald-500',
-    iconColor: 'text-emerald-600',
-    iconBg: 'bg-emerald-50',
-    topBorder: 'border-t-4 border-t-emerald-600'
-  }
-}
-
-function SummaryCard({ label, value, warning }) {
-  const card = CARD_CONFIG[label]
-  const isWarning = label === 'Productos con stock bajo' && warning
-
+function Figure({ label, value, lead = false, alert = false }) {
   return (
-    <div
-      className={`rounded-xl border border-slate-200 ${isWarning ? 'border-t-4 border-t-red-400 border-l-red-500' : `${card.topBorder} ${card.leftBorder}`} bg-white p-5 shadow-sm group hover:shadow-md transition-shadow duration-200`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-slate-500">{label}</p>
-          <p className={`mt-1 text-3xl font-bold ${isWarning ? 'text-red-600' : 'text-slate-900'}`}>
-            {value}
-          </p>
-        </div>
-        <div className={`rounded-lg p-2 ${isWarning ? 'bg-red-50' : card.iconBg}`}>
-          <span className={isWarning ? 'text-red-500' : card.iconColor}>{ICONS[card.icon]}</span>
-        </div>
-      </div>
+    <div>
+      <dt className={`text-ink-500 ${lead ? 'text-sm min-[1200px]:text-[15px]' : 'text-sm'}`}>
+        {label}
+      </dt>
+      <dd
+        className={`whitespace-nowrap font-semibold tabular-nums ${alert ? 'text-brick-600' : 'text-ink-900'} ${
+          lead
+            ? 'text-[38px] leading-[1.1] tracking-[-0.02em] min-[1200px]:text-[54px]'
+            : 'text-[22px] leading-[1.45] min-[1200px]:text-[26px]'
+        }`}
+      >
+        {value}
+      </dd>
     </div>
   )
 }
 
+function ListSkeleton({ rows }) {
+  return (
+    <div className="flex flex-col gap-4" aria-hidden="true">
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="h-7 rounded bg-ink-100" />
+      ))}
+    </div>
+  )
+}
+
+const NOT_LOADED = <p className="text-[15px] text-ink-500">No se pudo cargar esta información.</p>
+
 function Dashboard() {
-  const { summary, lowStockProducts, recentMovements, loading, error } = useDashboard()
+  const { summary, lowStockProducts, recentMovements, loading, error, refresh } = useDashboard()
   const hasProducts = summary.totalProducts > 0
 
+  // Si el resumen no llego, el hook conserva los ceros iniciales: se muestra un
+  // guion para no presentar un $0 falso.
+  const summaryMissing = Boolean(error) && Object.values(summary).every((value) => value === 0)
+  const show = (format, value) => (loading || summaryMissing ? '—' : format(value))
+  const isEmpty = !loading && !error && !hasProducts
+
+  const figures = 'flex flex-wrap items-end gap-x-6 gap-y-1 min-[1200px]:gap-x-8'
+
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold text-slate-800">Dashboard</h1>
+    <div aria-busy={loading}>
+      <section aria-label="Resumen" className="relative overflow-hidden">
+        <ContinuousLine complete={!loading && !summaryMissing} />
+        <div className="relative mx-auto w-full max-w-[1440px] px-8 pb-6 pt-5 min-[1200px]:px-14 min-[1200px]:pb-9 min-[1200px]:pt-9">
+          <h1 className="text-2xl font-semibold min-[1200px]:text-[28px]">Dashboard</h1>
+          <dl className="mt-6 grid grid-cols-[1fr_1fr] items-end gap-x-[230px] min-[1200px]:mt-16 min-[1200px]:gap-x-[340px]">
+            <div className={figures}>
+              <Figure lead label="Ingreso de hoy" value={show(formatMoney, summary.todayRevenue)} />
+              <Figure
+                label="Ganancia total"
+                value={show(formatMoney, summary.totalProfit)}
+                alert={summary.totalProfit < 0}
+              />
+            </div>
+            <div className={figures}>
+              <Figure
+                lead
+                label="Productos con stock bajo"
+                value={show(formatNumber, summary.lowStockCount)}
+              />
+              <Figure
+                label="Productos registrados"
+                value={show(formatNumber, summary.totalProducts)}
+              />
+            </div>
+          </dl>
+        </div>
+      </section>
 
-      {error && <Alert type="error">{error}</Alert>}
+      <div className="mx-auto w-full max-w-[1440px] px-8 pb-14 pt-8 min-[1200px]:px-14 min-[1200px]:pt-10">
+        {loading && (
+          <p role="status" className="sr-only">
+            Cargando dashboard...
+          </p>
+        )}
 
-      {loading ? (
-        <p className="text-sm text-slate-500">Cargando dashboard...</p>
-      ) : (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            <SummaryCard label="Productos registrados" value={summary.totalProducts} />
-            <SummaryCard
-              label="Productos con stock bajo"
-              value={summary.lowStockCount}
-              warning={summary.lowStockCount > 0}
-            />
-            <SummaryCard
-              label="Movimientos (últimos 7 días)"
-              value={summary.recentMovementsCount}
-            />
-            <SummaryCard label="Ingreso de hoy" value={`$${formatMoney(summary.todayRevenue)}`} />
-            <SummaryCard label="Ganancia total" value={`$${formatMoney(summary.totalProfit)}`} />
+        {error && (
+          <div className="mb-8 flex flex-wrap items-center gap-4">
+            <div className="min-w-0 flex-1">
+              <Alert type="error">{error}</Alert>
+            </div>
+            <button
+              type="button"
+              onClick={refresh}
+              className="rounded-lg bg-brown-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brown-700"
+            >
+              Reintentar
+            </button>
           </div>
+        )}
 
-          {!hasProducts && (
-            <Alert type="success">
-              Aún no hay productos registrados. Ve a la pestaña &quot;Productos&quot; para crear el
-              primero.
-            </Alert>
-          )}
+        {isEmpty ? (
+          <Alert type="info">
+            Aún no hay productos registrados. Ve a la pestaña &quot;Productos&quot; para crear el
+            primero.
+          </Alert>
+        ) : (
+          <div className="grid gap-x-12 gap-y-10 min-[860px]:grid-cols-[5fr_7fr] min-[1200px]:gap-x-16">
+            <section aria-labelledby="stock-bajo">
+              <h2 id="stock-bajo" className="mb-4 text-xl font-semibold">
+                Productos con stock bajo
+              </h2>
+              {loading ? (
+                <ListSkeleton rows={5} />
+              ) : error && lowStockProducts.length === 0 ? (
+                NOT_LOADED
+              ) : (
+                <LowStockTable products={lowStockProducts} />
+              )}
+            </section>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-2 text-lg font-semibold text-slate-800">Productos con stock bajo</h2>
-            <LowStockTable products={lowStockProducts} />
+            <section aria-labelledby="ultimos-movimientos">
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
+                <h2 id="ultimos-movimientos" className="text-xl font-semibold">
+                  Últimos movimientos
+                </h2>
+                {!loading && !summaryMissing && (
+                  <p className="text-sm tabular-nums text-ink-500">
+                    {formatNumber(summary.recentMovementsCount)} en los últimos 7 días
+                  </p>
+                )}
+              </div>
+              {loading ? (
+                <ListSkeleton rows={5} />
+              ) : error && recentMovements.length === 0 ? (
+                NOT_LOADED
+              ) : (
+                <MovementHistoryTable movements={recentMovements} />
+              )}
+            </section>
           </div>
-
-          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-2 text-lg font-semibold text-slate-800">Últimos movimientos</h2>
-            <MovementHistoryTable movements={recentMovements} />
-          </div>
-        </>
-      )}
+        )}
+      </div>
     </div>
   )
 }

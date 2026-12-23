@@ -22,10 +22,10 @@ function toFormState(initialProduct) {
     : emptyForm
 }
 
-const labelClass = 'flex flex-col gap-1.5 text-xs font-medium text-slate-600'
+const labelClass = 'flex flex-col gap-1.5 text-xs font-medium text-ink-600'
 
 const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 focus:outline-none disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-500'
+  'w-full rounded-lg border border-ink-300 bg-white px-3 py-2 text-sm text-ink-800 shadow-sm transition placeholder:text-ink-400 focus:border-brown-500 focus:ring-2 focus:ring-brown-500/30 focus:outline-none disabled:cursor-not-allowed disabled:border-ink-200 disabled:bg-ink-50 disabled:text-ink-500'
 
 function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
   const isEditing = Boolean(initialProduct)
@@ -50,16 +50,16 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+      className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm"
     >
       <div
         className={`flex items-start gap-3 border-b px-5 py-4 ${
-          isEditing ? 'border-amber-100 bg-amber-50/70' : 'border-teal-100 bg-teal-50/70'
+          isEditing ? 'border-ochre-100 bg-ochre-50/70' : 'border-brown-100 bg-brown-50/70'
         }`}
       >
         <span
           className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-            isEditing ? 'bg-amber-100 text-amber-700' : 'bg-teal-100 text-teal-700'
+            isEditing ? 'bg-ochre-100 text-ochre-700' : 'bg-brown-100 text-brown-700'
           }`}
         >
           {isEditing ? (
@@ -93,10 +93,10 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
           )}
         </span>
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-ink-900">
             {isEditing ? 'Editar producto' : 'Nuevo producto'}
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-500">
             {isEditing
               ? 'Actualiza los datos del insumo seleccionado.'
               : 'Registra un insumo para incluirlo en el inventario.'}
@@ -132,7 +132,7 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
           {isEditing ? (
             <div className={`${labelClass} sm:col-span-2`}>
               Cantidad actual
-              <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-normal text-slate-600">
+              <span className="rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-sm font-normal text-ink-600">
                 {form.quantity} unidades — se modifica solo registrando entradas o salidas en
                 Movimientos
               </span>
@@ -198,25 +198,25 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
           </label>
         </div>
 
-        <p className="rounded-lg bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-500 ring-1 ring-slate-100">
+        <p className="rounded-lg bg-ink-50 px-4 py-3 text-xs leading-relaxed text-ink-500 ring-1 ring-ink-100">
           Montos en pesos, sin decimales. Puedes ajustarlos cuando quieras — la venta guarda el
           precio y el costo del momento en que se registra, así que cambiarlos aquí no afecta ventas
           ya hechas.
         </p>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-ink-100 pt-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onCancel}
             disabled={submitting}
-            className="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:ring-2 focus-visible:ring-ink-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center justify-center rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center rounded-lg bg-brown-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brown-700 focus-visible:ring-2 focus-visible:ring-brown-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear producto'}
           </button>

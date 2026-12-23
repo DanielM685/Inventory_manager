@@ -147,10 +147,9 @@ La pestaña **Dashboard** es la pantalla principal — te da un vistazo rápido 
 
 - **Productos registrados**: cuántos productos distintos tienes cargados.
 - **Productos con stock bajo**: cuántos productos están en su cantidad mínima o por debajo.
-- **Movimientos (últimos 7 días)**: cuántos movimientos se registraron en los últimos 7 días.
 - **Ingreso de hoy** y **Ganancia total**: resumen calculado a partir de las ventas registradas.
-- **Productos con stock bajo** (tabla): nombre, cantidad actual y cantidad mínima de cada uno, para que sepas qué reponer.
-- **Últimos movimientos**: las últimas entradas y salidas registradas.
+- **Productos con stock bajo** (lista): cada producto con su cantidad actual y su mínima (por ejemplo, "1 de 3") y una barra dorada que muestra cuánto queda. Los más urgentes aparecen primero.
+- **Últimos movimientos**: las últimas entradas y salidas registradas. Al lado del título verás cuántos hubo en los últimos 7 días.
 
 Si todo está en orden, el Dashboard te lo indica con mensajes claros.
 

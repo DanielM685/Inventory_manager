@@ -11,32 +11,32 @@ function getStockLevel(quantity, minimum) {
 const stockStyles = {
   agotado: {
     label: 'Agotado',
-    badge: 'bg-red-50 text-red-700 ring-red-200',
-    dot: 'bg-red-500',
-    value: 'text-red-600'
+    badge: 'bg-brick-50 text-brick-700 ring-brick-200',
+    dot: 'bg-brick-500',
+    value: 'text-brick-600'
   },
   bajo: {
     label: 'Stock bajo',
-    badge: 'bg-amber-50 text-amber-700 ring-amber-200',
-    dot: 'bg-amber-500',
-    value: 'text-amber-600'
+    badge: 'bg-ochre-50 text-ochre-700 ring-ochre-200',
+    dot: 'bg-ochre-500',
+    value: 'text-ochre-600'
   },
   normal: {
     label: 'Normal',
-    badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-    dot: 'bg-emerald-500',
-    value: 'text-slate-800'
+    badge: 'bg-moss-50 text-moss-700 ring-moss-200',
+    dot: 'bg-moss-500',
+    value: 'text-ink-800'
   }
 }
 
 const actionClass =
-  'inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex items-center justify-center rounded-md border border-ink-200 bg-white px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
 
 function ProductTable({ products, disabled, onEdit, onDelete }) {
   if (products.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-1 px-5 py-12 text-center">
-        <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+        <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-ink-100 text-ink-400">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -52,8 +52,8 @@ function ProductTable({ products, disabled, onEdit, onDelete }) {
             <path d="M12 13v7" />
           </svg>
         </span>
-        <p className="text-sm font-medium text-slate-700">No hay productos para mostrar</p>
-        <p className="text-xs text-slate-500">
+        <p className="text-sm font-medium text-ink-700">No hay productos para mostrar</p>
+        <p className="text-xs text-ink-500">
           Ajusta la búsqueda o registra un nuevo producto para comenzar.
         </p>
       </div>
@@ -64,7 +64,7 @@ function ProductTable({ products, disabled, onEdit, onDelete }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] border-collapse text-sm">
         <thead>
-          <tr className="bg-slate-50 text-left text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+          <tr className="bg-ink-50 text-left text-xs font-semibold text-ink-500">
             <th className="px-5 py-3">Nombre</th>
             <th className="px-5 py-3">Categoría</th>
             <th className="px-5 py-3">Cantidad</th>
@@ -80,16 +80,16 @@ function ProductTable({ products, disabled, onEdit, onDelete }) {
             return (
               <tr
                 key={product.id}
-                className="border-t border-slate-100 transition-colors hover:bg-slate-50/80"
+                className="border-t border-ink-100 transition-colors hover:bg-ink-50/80"
               >
-                <td className="px-5 py-3 font-medium text-slate-800">{product.name}</td>
+                <td className="px-5 py-3 font-medium text-ink-800">{product.name}</td>
                 <td className="px-5 py-3">
                   {product.category ? (
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                    <span className="rounded-md bg-ink-100 px-2 py-0.5 text-xs font-medium text-ink-600">
                       {product.category}
                     </span>
                   ) : (
-                    <span className="text-slate-400">—</span>
+                    <span className="text-ink-400">—</span>
                   )}
                 </td>
                 <td className="px-5 py-3">
@@ -98,7 +98,7 @@ function ProductTable({ products, disabled, onEdit, onDelete }) {
                       {product.quantity}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${stock.badge}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${stock.badge}`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${stock.dot}`}
@@ -108,24 +108,22 @@ function ProductTable({ products, disabled, onEdit, onDelete }) {
                     </span>
                   </div>
                 </td>
-                <td className="px-5 py-3 text-slate-600 tabular-nums">
-                  {product.minimum_quantity}
-                </td>
-                <td className="px-5 py-3 text-right text-slate-700 tabular-nums">
+                <td className="px-5 py-3 text-ink-600 tabular-nums">{product.minimum_quantity}</td>
+                <td className="px-5 py-3 text-right text-ink-700 tabular-nums">
                   ${formatMoney(product.sale_price)}
                 </td>
                 <td className="px-5 py-3 text-right whitespace-nowrap">
                   <button
                     onClick={() => onEdit(product)}
                     disabled={disabled}
-                    className={`${actionClass} mr-2 border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-slate-400`}
+                    className={`${actionClass} mr-2 border-ink-200 text-ink-600 hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900 focus-visible:ring-ink-400`}
                   >
                     Editar
                   </button>
                   <button
                     onClick={() => onDelete(product)}
                     disabled={disabled}
-                    className={`${actionClass} border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-400`}
+                    className={`${actionClass} border-brick-200 text-brick-600 hover:border-brick-300 hover:bg-brick-50 hover:text-brick-700 focus-visible:ring-brick-400`}
                   >
                     Eliminar
                   </button>
