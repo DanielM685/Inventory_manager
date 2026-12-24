@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para la gestión de inventario de un consultorio médico pequeño. Permite a la doctora crear y editar productos, registrar entradas y salidas de stock, registrar ventas, ver un dashboard con el estado del inventario y reportes básicos, y crear o restaurar copias de seguridad locales — todo sin conexión a internet ni servidores externos.
 
-La especificación completa del proyecto (arquitectura detallada, modelo de datos, reglas de negocio y fases de desarrollo) está en [PROYECT_SPEC.md](./PROYECT_SPEC.md). La especificación del dominio de ventas está en [VENTAS_SPEC.md](./VENTAS_SPEC.md). Este README resume lo necesario para desarrollar, compilar y distribuir la aplicación. Para instrucciones de uso dirigidas a la doctora, ver [MANUAL_USUARIO.md](./MANUAL_USUARIO.md).
+Este README resume lo necesario para desarrollar, compilar y distribuir la aplicación. Para instrucciones de uso dirigidas a la doctora, ver [MANUAL_USUARIO.md](./MANUAL_USUARIO.md).
 
 ---
 
@@ -39,7 +39,7 @@ backend/modules/<dominio>/*Repository.js   (SQL puro, sin reglas de negocio)
 SQLite (better-sqlite3)
 ```
 
-Puntos clave (ver sección 4 y 5 de `PROYECT_SPEC.md` para el detalle):
+Puntos clave:
 
 - **`src/services/*.js`** son adaptadores puros hacia `window.api` — no contienen lógica de negocio.
 - **`backend/modules/<dominio>/`**: cada dominio de negocio agrupa sus repositories y services. Hoy existen `inventory` (productos, movimientos, dashboard) y `sales` (ventas y reportes). Dominios futuros se agregan como carpetas hermanas.
@@ -108,8 +108,6 @@ Inventory_manager/
 ├── resources/                      Recursos embebidos en la app empaquetada
 ├── electron.vite.config.mjs        Configuración de build (main/preload/renderer)
 ├── electron-builder.yml            Configuración del instalador
-├── PROYECT_SPEC.md                 Especificación completa del proyecto
-├── VENTAS_SPEC.md                  Especificación del dominio de ventas
 ├── MANUAL_USUARIO.md               Manual para la usuaria final (la doctora)
 └── package.json
 ```
@@ -200,7 +198,6 @@ npm run start     # Preview de la build de producción sin generar instalador
 
 ## 12. Limitaciones conocidas (MVP)
 
-- Sin actualizaciones automáticas, firma digital, publicación en tiendas ni sincronización en la nube (ver sección 13 "Roadmap posterior al MVP" de `PROYECT_SPEC.md`).
+- Sin actualizaciones automáticas, firma digital, publicación en tiendas ni sincronización en la nube.
 - El instalador no está firmado digitalmente: Windows SmartScreen puede advertir al ejecutarlo por primera vez.
-- El ícono de la aplicación es el genérico de Electron; falta reemplazarlo por un logo propio del consultorio (`build/icon.ico`).
 - No hay exportación de reportes, usuarios ni permisos. Las ventas usan la fecha de negocio indicada al registrarlas.

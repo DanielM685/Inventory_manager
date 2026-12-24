@@ -16,3 +16,14 @@ backups/*
 
 # Configuracion local de agentes (hooks personales con rutas del equipo)
 .gemini/
+
+# Documentos locales: instrucciones de agentes, especificaciones, auditoria, roadmap y diseno
+/AGENTS.md
+/CLAUDE.md
+/AUDIT.md
+/ROADMAP.md
+/PROYECT_SPEC.md
+/VENTAS_SPEC.md
+/PRODUCT.md
+/DESIGN.md
+.impeccable/
