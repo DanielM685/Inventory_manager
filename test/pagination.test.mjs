@@ -81,16 +81,18 @@ describe('Paginacion de movimientos: inventoryService.getMovementHistoryPage (C6
       expectedIds
     )
 
-    // Conserva las columnas esperadas de cada movimiento, incluyendo product_name.
+    // Conserva las columnas esperadas de cada movimiento, incluyendo product_name y product_unit.
     assert.deepEqual(Object.keys(page1.items[0]).sort(), [
       'created_at',
       'id',
       'product_id',
       'product_name',
+      'product_unit',
       'quantity',
       'type'
     ])
     assert.equal(page1.items[0].product_name, 'Jeringa')
+    assert.equal(page1.items[0].product_unit, 'unidad')
   })
 
   it('acepta cadenas enteras y limites extremos (1 y 200)', () => {

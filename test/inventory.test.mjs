@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { ValidationError as SharedValidationError } from '../backend/shared/validation.js'
 import {
+  PRODUCT_UNITS,
   ValidationError,
   createProduct,
   deleteProduct,
   getAllProducts,
   getMovementHistoryPage,
+  getMovementsByProduct,
   getProductById,
   registerEntry,
   registerExit,
@@ -14,6 +16,7 @@ import {
 } from '../backend/modules/inventory/inventoryService.js'
 import * as dashboardService from '../backend/modules/inventory/dashboardService.js'
 import * as movementRepository from '../backend/modules/inventory/movementRepository.js'
+import { UNIT_OPTIONS } from '../src/utils/units.js'
 import { createTempDb } from './helpers/tempDb.mjs'
 
 describe('inventoryService: validacion de enteros y ValidationError compartido', () => {
@@ -440,5 +443,251 @@ describe('inventoryService: topes de cantidades y montos (N5)', () => {
 
     assert.equal(getProductById(product.id).quantity, MAX_QUANTITY)
     assert.equal(getMovementHistoryPage().total, 1)
+  })
+})
+
+describe('inventoryService: unidad y venta suelta (C10)', () => {
+  const UNIT_CHANGE_ERROR =
+    'No se puede cambiar la unidad: el producto ya tiene existencias o movimientos. Crea un producto nuevo con la unidad correcta.'
+  const IN_USE_DELETE_ERROR =
+    'No se puede eliminar: el producto está en uso, por ejemplo en un procedimiento frecuente.'
+
+  let tmp
+
+  beforeEach(() => {
+    tmp = createTempDb()
+  })
+
+  afterEach(() => {
+    tmp.cleanup()
+  })
+
+  it('PRODUCT_UNITS coincide exactamente con los valores de UNIT_OPTIONS en src/utils/units.js', () => {
+    assert.deepEqual(PRODUCT_UNITS, ['unidad', 'mL'])
+    assert.deepEqual(
+      PRODUCT_UNITS,
+      UNIT_OPTIONS.map((option) => option.value)
+    )
+  })
+
+  it('createProduct sin unit ni is_sellable asigna "unidad" y 1 por defecto', () => {
+    const product = createProduct({ name: 'Jeringa', quantity: 10, sale_price: 2000 })
+
+    assert.equal(product.unit, 'unidad')
+    assert.equal(product.is_sellable, 1)
+    assert.equal(product.quantity, 10)
+    assert.equal(product.sale_price, 2000)
+    assert.equal(getMovementHistoryPage().total, 0)
+  })
+
+  it('createProduct acepta "mL" y booleanos/enteros en is_sellable, guardando entero 0 o 1', () => {
+    const p1 = createProduct({ name: 'Vitamina C', unit: 'mL', is_sellable: false })
+    const p2 = createProduct({ name: 'Suero A', unit: 'mL', is_sellable: 0 })
+    const p3 = createProduct({ name: 'Crema A', unit: 'unidad', is_sellable: true })
+    const p4 = createProduct({ name: 'Crema B', unit: 'unidad', is_sellable: 1 })
+
+    assert.equal(p1.unit, 'mL')
+    assert.strictEqual(p1.is_sellable, 0)
+    assert.strictEqual(p2.is_sellable, 0)
+    assert.strictEqual(p3.is_sellable, 1)
+    assert.strictEqual(p4.is_sellable, 1)
+  })
+
+  it('createProduct rechaza unidades invalidas y valores invalidos de is_sellable sin tocar la BD', () => {
+    for (const badUnit of ['litros', 'ML', 'ml', '', null, 123]) {
+      assert.throws(() => createProduct({ name: 'Producto', unit: badUnit }), ValidationError)
+    }
+
+    for (const badSellable of ['1', '0', 'true', 'false', 2, -1, null, '', NaN]) {
+      assert.throws(
+        () => createProduct({ name: 'Producto', is_sellable: badSellable }),
+        ValidationError
+      )
+    }
+
+    assert.equal(getAllProducts().length, 0)
+  })
+
+  it('con is_sellable = 0 o false, sale_price se guarda en 0 al crear y al editar', () => {
+    const created = createProduct({
+      name: 'Insumo',
+      unit: 'mL',
+      is_sellable: 0,
+      sale_price: 5000
+    })
+    assert.strictEqual(created.is_sellable, 0)
+    assert.equal(created.sale_price, 0)
+
+    // Al editar sin enviar is_sellable, se conserva en 0 y sale_price sigue quedando en 0.
+    const keptNonSellable = updateProduct(created.id, {
+      name: 'Insumo Editado',
+      sale_price: 8000
+    })
+    assert.equal(keptNonSellable.unit, 'mL')
+    assert.strictEqual(keptNonSellable.is_sellable, 0)
+    assert.equal(keptNonSellable.sale_price, 0)
+
+    // Al cambiar a vendible, si se puede fijar sale_price.
+    const madeSellable = updateProduct(created.id, {
+      name: 'Insumo Vendible',
+      is_sellable: true,
+      sale_price: 4500
+    })
+    assert.strictEqual(madeSellable.is_sellable, 1)
+    assert.equal(madeSellable.sale_price, 4500)
+
+    // Al volver a marcar como no vendible, sale_price vuelve a 0 incluso sin pasarlo o pasando otro monto.
+    const backToNonSellable = updateProduct(created.id, {
+      name: 'Insumo No Vendible',
+      is_sellable: false
+    })
+    assert.strictEqual(backToNonSellable.is_sellable, 0)
+    assert.equal(backToNonSellable.sale_price, 0)
+  })
+
+  it('updateProduct conserva unit e is_sellable cuando no se envian y rechaza valores invalidos', () => {
+    const product = createProduct({
+      name: 'Acido',
+      unit: 'mL',
+      is_sellable: 0,
+      cost_price: 1000
+    })
+
+    const updated = updateProduct(product.id, {
+      name: 'Acido Hialuronico',
+      cost_price: 1200
+    })
+    assert.equal(updated.unit, 'mL')
+    assert.strictEqual(updated.is_sellable, 0)
+    assert.equal(updated.cost_price, 1200)
+
+    assert.throws(
+      () => updateProduct(product.id, { name: 'Acido', unit: 'litros' }),
+      ValidationError
+    )
+    assert.throws(
+      () => updateProduct(product.id, { name: 'Acido', is_sellable: '1' }),
+      ValidationError
+    )
+  })
+
+  it('permite cambiar la unidad solo con cantidad 0 y sin movimientos', () => {
+    const product = createProduct({ name: 'Vitamina', quantity: 0, unit: 'unidad' })
+
+    const toMl = updateProduct(product.id, { name: 'Vitamina', unit: 'mL' })
+    assert.equal(toMl.unit, 'mL')
+
+    const backToUnidad = updateProduct(product.id, { name: 'Vitamina', unit: 'unidad' })
+    assert.equal(backToUnidad.unit, 'unidad')
+  })
+
+  it('impide cambiar la unidad con existencias o movimientos, pero permite enviar la misma unidad', () => {
+    const withStock = createProduct({ name: 'Con stock', quantity: 5, unit: 'unidad' })
+
+    assert.throws(() => updateProduct(withStock.id, { name: 'Con stock', unit: 'mL' }), {
+      name: 'ValidationError',
+      message: UNIT_CHANGE_ERROR
+    })
+    assert.equal(getProductById(withStock.id).unit, 'unidad')
+
+    // Enviar la misma unidad no cuenta como cambio.
+    const sameUnitWithStock = updateProduct(withStock.id, {
+      name: 'Con stock editado',
+      unit: 'unidad'
+    })
+    assert.equal(sameUnitWithStock.name, 'Con stock editado')
+    assert.equal(sameUnitWithStock.unit, 'unidad')
+
+    // Cantidad 0 pero con historial de movimientos tampoco permite cambiar unidad.
+    const withMovements = createProduct({ name: 'Con historial', quantity: 0, unit: 'unidad' })
+    registerEntry(withMovements.id, 3)
+    registerExit(withMovements.id, 3)
+    assert.equal(getProductById(withMovements.id).quantity, 0)
+
+    assert.throws(() => updateProduct(withMovements.id, { name: 'Con historial', unit: 'mL' }), {
+      name: 'ValidationError',
+      message: UNIT_CHANGE_ERROR
+    })
+    assert.equal(getProductById(withMovements.id).unit, 'unidad')
+
+    const sameUnitWithMovements = updateProduct(withMovements.id, {
+      name: 'Con historial editado',
+      unit: 'unidad'
+    })
+    assert.equal(sameUnitWithMovements.name, 'Con historial editado')
+    assert.equal(sameUnitWithMovements.unit, 'unidad')
+  })
+
+  it('deleteProduct rechaza con ValidationError un producto usado en procedure_template_items', () => {
+    const product = createProduct({ name: 'Insumo frecuente', quantity: 0, unit: 'mL' })
+
+    const templateId = tmp.db
+      .prepare(
+        "INSERT INTO procedure_templates (name, name_key) VALUES ('Sueroterapia', 'sueroterapia')"
+      )
+      .run().lastInsertRowid
+    tmp.db
+      .prepare(
+        'INSERT INTO procedure_template_items (template_id, product_id, quantity) VALUES (?, ?, ?)'
+      )
+      .run(templateId, product.id, 10)
+
+    assert.throws(() => deleteProduct(product.id), {
+      name: 'ValidationError',
+      message: IN_USE_DELETE_ERROR
+    })
+    assert.equal(getProductById(product.id).name, 'Insumo frecuente')
+
+    // Los mensajes previos de deleteProduct siguen intactos.
+    assert.throws(() => deleteProduct(999999), {
+      name: 'ValidationError',
+      message: 'El producto no existe.'
+    })
+  })
+
+  it('movimientos incluyen product_unit y productos con stock bajo incluyen unit', () => {
+    const mlProduct = createProduct({
+      name: 'Vitamina C',
+      unit: 'mL',
+      quantity: 5,
+      minimum_quantity: 10
+    })
+    const unitProduct = createProduct({
+      name: 'Jeringa',
+      unit: 'unidad',
+      quantity: 2,
+      minimum_quantity: 5
+    })
+
+    const entry = registerEntry(mlProduct.id, 3)
+    const exit = registerExit(unitProduct.id, 1)
+
+    assert.equal(entry.movement.product_unit, 'mL')
+    assert.equal(exit.movement.product_unit, 'unidad')
+
+    const byProduct = getMovementsByProduct(mlProduct.id)
+    assert.equal(byProduct.length, 1)
+    assert.equal(byProduct[0].product_unit, 'mL')
+
+    const page = getMovementHistoryPage()
+    const unitByProductId = Object.fromEntries(
+      page.items.map((item) => [item.product_id, item.product_unit])
+    )
+    assert.equal(unitByProductId[mlProduct.id], 'mL')
+    assert.equal(unitByProductId[unitProduct.id], 'unidad')
+
+    const recentRepo = movementRepository.findRecent(10)
+    assert.equal(recentRepo.find((m) => m.product_id === mlProduct.id).product_unit, 'mL')
+    assert.equal(recentRepo.find((m) => m.product_id === unitProduct.id).product_unit, 'unidad')
+
+    const recentDashboard = dashboardService.getRecentMovements()
+    assert.equal(recentDashboard.find((m) => m.product_name === 'Vitamina C').product_unit, 'mL')
+    assert.equal(recentDashboard.find((m) => m.product_name === 'Jeringa').product_unit, 'unidad')
+
+    const lowStock = dashboardService.getLowStockProducts()
+    assert.deepEqual(lowStock, [
+      { id: unitProduct.id, name: 'Jeringa', quantity: 1, minimum_quantity: 5, unit: 'unidad' },
+      { id: mlProduct.id, name: 'Vitamina C', quantity: 8, minimum_quantity: 10, unit: 'mL' }
+    ])
   })
 })

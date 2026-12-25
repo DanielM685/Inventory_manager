@@ -9,6 +9,9 @@ import * as movementRepository from './movementRepository.js'
 
 export { ValidationError }
 
+// Unidades permitidas para productos (contrato C10 de ROADMAP.md y seccion 3.1 de PROCEDIMIENTOS_SPEC.md).
+export const PRODUCT_UNITS = Object.freeze(['unidad', 'mL'])
+
 const DEFAULT_PAGE_LIMIT = 50
 const MIN_PAGE_LIMIT = 1
 const MAX_PAGE_LIMIT = 200
@@ -81,6 +84,23 @@ function normalizeNonNegativeAmount(value, fieldLabel) {
   return numericValue
 }
 
+function normalizeUnit(value) {
+  if (typeof value !== 'string' || !PRODUCT_UNITS.includes(value)) {
+    throw new ValidationError(`La unidad debe ser una de: ${PRODUCT_UNITS.join(', ')}.`)
+  }
+  return value
+}
+
+function normalizeIsSellable(value) {
+  if (value === true || value === 1) {
+    return 1
+  }
+  if (value === false || value === 0) {
+    return 0
+  }
+  throw new ValidationError('La opción de venta suelta no es válida.')
+}
+
 export function getAllProducts() {
   return productRepository.findAll()
 }
@@ -107,13 +127,19 @@ export function createProduct({
   quantity,
   minimum_quantity,
   cost_price,
-  sale_price
+  sale_price,
+  unit,
+  is_sellable
 }) {
   const validName = normalizeName(name)
   const validQuantity = normalizeQuantity(quantity ?? 0, 'La cantidad inicial')
   const validMinimumQuantity = normalizeQuantity(minimum_quantity ?? 0, 'La cantidad mínima')
   const validCostPrice = normalizeNonNegativeAmount(cost_price ?? 0, 'El costo de compra')
-  const validSalePrice = normalizeNonNegativeAmount(sale_price ?? 0, 'El precio de venta')
+  const validUnit = unit === undefined ? 'unidad' : normalizeUnit(unit)
+  const validIsSellable = is_sellable === undefined ? 1 : normalizeIsSellable(is_sellable)
+  // Con is_sellable = 0 el precio de venta siempre se guarda en 0 (PROCEDIMIENTOS_SPEC.md 3.5).
+  const validSalePrice =
+    validIsSellable === 0 ? 0 : normalizeNonNegativeAmount(sale_price ?? 0, 'El precio de venta')
 
   return productRepository.insert({
     name: validName,
@@ -121,48 +147,77 @@ export function createProduct({
     quantity: validQuantity,
     minimum_quantity: validMinimumQuantity,
     cost_price: validCostPrice,
-    sale_price: validSalePrice
+    sale_price: validSalePrice,
+    unit: validUnit,
+    is_sellable: validIsSellable
   })
 }
 
 // No acepta "quantity": la cantidad actual solo cambia mediante movimientos (Fase 4).
 // cost_price/sale_price SI son editables aqui (a diferencia de quantity): son valores
 // "actuales" del producto que la doctora puede ajustar libremente (ver VENTAS_SPEC.md 3.1).
-export function updateProduct(id, { name, category, minimum_quantity, cost_price, sale_price }) {
-  const existing = productRepository.findById(id)
-  if (!existing) {
-    throw new ValidationError('El producto no existe.')
-  }
+// La comprobacion de cambio de unidad y el guardado ocurren en la misma transaccion
+// (contrato C10 y seccion 3.2 de PROCEDIMIENTOS_SPEC.md).
+export function updateProduct(
+  id,
+  { name, category, minimum_quantity, cost_price, sale_price, unit, is_sellable }
+) {
+  const db = getDatabase()
 
-  const validName = normalizeName(name)
-  const validMinimumQuantity = normalizeQuantity(
-    minimum_quantity ?? existing.minimum_quantity,
-    'La cantidad mínima'
-  )
-  const validCostPrice = normalizeNonNegativeAmount(
-    cost_price ?? existing.cost_price,
-    'El costo de compra'
-  )
-  const validSalePrice = normalizeNonNegativeAmount(
-    sale_price ?? existing.sale_price,
-    'El precio de venta'
-  )
+  const run = db.transaction(() => {
+    const existing = productRepository.findById(id)
+    if (!existing) {
+      throw new ValidationError('El producto no existe.')
+    }
 
-  return productRepository.update(id, {
-    name: validName,
-    category: category?.trim() || null,
-    quantity: existing.quantity,
-    minimum_quantity: validMinimumQuantity,
-    cost_price: validCostPrice,
-    sale_price: validSalePrice
+    const validName = normalizeName(name)
+    const validMinimumQuantity = normalizeQuantity(
+      minimum_quantity ?? existing.minimum_quantity,
+      'La cantidad mínima'
+    )
+    const validCostPrice = normalizeNonNegativeAmount(
+      cost_price ?? existing.cost_price,
+      'El costo de compra'
+    )
+    const validUnit = unit === undefined ? existing.unit : normalizeUnit(unit)
+    const validIsSellable =
+      is_sellable === undefined ? existing.is_sellable : normalizeIsSellable(is_sellable)
+    const validSalePrice =
+      validIsSellable === 0
+        ? 0
+        : normalizeNonNegativeAmount(sale_price ?? existing.sale_price, 'El precio de venta')
+
+    if (validUnit !== existing.unit) {
+      const hasMovements = movementRepository.findByProductId(id).length > 0
+      if (existing.quantity !== 0 || hasMovements) {
+        throw new ValidationError(
+          'No se puede cambiar la unidad: el producto ya tiene existencias o movimientos. Crea un producto nuevo con la unidad correcta.'
+        )
+      }
+    }
+
+    return productRepository.update(id, {
+      name: validName,
+      category: category?.trim() || null,
+      quantity: existing.quantity,
+      minimum_quantity: validMinimumQuantity,
+      cost_price: validCostPrice,
+      sale_price: validSalePrice,
+      unit: validUnit,
+      is_sellable: validIsSellable
+    })
   })
+
+  return run()
 }
 
 // Regla de negocio (ver seccion 9, "Eliminacion de productos" de PROYECT_SPEC.md):
 // un producto con historial de movimientos no se elimina fisicamente, para preservar
 // trazabilidad. Se detecta aqui, antes de llegar a la base de datos, para poder
-// devolver un mensaje claro en vez de depender del error de SQLite (ON DELETE RESTRICT
-// sigue existiendo como respaldo de integridad, pero el usuario no deberia verlo).
+// devolver un mensaje claro en vez de depender del error de SQLite.
+// Si otra tabla (p. ej. procedimientos frecuentes) impide el borrado por clave foranea,
+// traducimos SQLITE_CONSTRAINT* a ValidationError sin acoplar inventory a procedures
+// (PROCEDIMIENTOS_SPEC.md 5.5).
 export function deleteProduct(id) {
   const existing = productRepository.findById(id)
   if (!existing) {
@@ -176,7 +231,17 @@ export function deleteProduct(id) {
     )
   }
 
-  productRepository.remove(id)
+  try {
+    productRepository.remove(id)
+  } catch (error) {
+    if (typeof error?.code === 'string' && error.code.startsWith('SQLITE_CONSTRAINT')) {
+      throw new ValidationError(
+        'No se puede eliminar: el producto está en uso, por ejemplo en un procedimiento frecuente.'
+      )
+    }
+    throw error
+  }
+
   return true
 }
 

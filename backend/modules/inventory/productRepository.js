@@ -28,23 +28,45 @@ export function findLowStock() {
     .all()
 }
 
-export function insert({ name, category, quantity, minimum_quantity, cost_price, sale_price }) {
+export function insert({
+  name,
+  category,
+  quantity,
+  minimum_quantity,
+  cost_price,
+  sale_price,
+  unit = 'unidad',
+  is_sellable = 1
+}) {
   const result = getDatabase()
     .prepare(
-      `INSERT INTO products (name, category, quantity, minimum_quantity, cost_price, sale_price)
-       VALUES (@name, @category, @quantity, @minimum_quantity, @cost_price, @sale_price)`
+      `INSERT INTO products (name, category, quantity, minimum_quantity, cost_price, sale_price, unit, is_sellable)
+       VALUES (@name, @category, @quantity, @minimum_quantity, @cost_price, @sale_price, @unit, @is_sellable)`
     )
-    .run({ name, category: category ?? null, quantity, minimum_quantity, cost_price, sale_price })
+    .run({
+      name,
+      category: category ?? null,
+      quantity,
+      minimum_quantity,
+      cost_price,
+      sale_price,
+      unit,
+      is_sellable
+    })
 
   return findById(result.lastInsertRowid)
 }
 
-export function update(id, { name, category, quantity, minimum_quantity, cost_price, sale_price }) {
+export function update(
+  id,
+  { name, category, quantity, minimum_quantity, cost_price, sale_price, unit, is_sellable }
+) {
   getDatabase()
     .prepare(
       `UPDATE products
        SET name = @name, category = @category, quantity = @quantity, minimum_quantity = @minimum_quantity,
-           cost_price = @cost_price, sale_price = @sale_price
+           cost_price = @cost_price, sale_price = @sale_price,
+           unit = COALESCE(@unit, unit), is_sellable = COALESCE(@is_sellable, is_sellable)
        WHERE id = @id`
     )
     .run({
@@ -54,7 +76,9 @@ export function update(id, { name, category, quantity, minimum_quantity, cost_pr
       quantity,
       minimum_quantity,
       cost_price,
-      sale_price
+      sale_price,
+      unit: unit ?? null,
+      is_sellable: is_sellable ?? null
     })
 
   return findById(id)

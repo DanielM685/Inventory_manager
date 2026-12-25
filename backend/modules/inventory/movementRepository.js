@@ -3,10 +3,10 @@ import { getDatabase } from '../../database/database.js'
 // Acceso a datos de movements. Sin reglas de negocio: no calcula el nuevo stock
 // del producto ni valida cantidades, eso vive en inventoryService.js.
 
-// El JOIN con products es solo para traer el nombre a mostrar en el historial
+// El JOIN con products es solo para traer el nombre y la unidad a mostrar en el historial
 // (sigue siendo "acceso a datos", no una decision de negocio).
 const SELECT_WITH_PRODUCT = `
-  SELECT movements.*, products.name AS product_name
+  SELECT movements.*, products.name AS product_name, products.unit AS product_unit
   FROM movements
   JOIN products ON products.id = movements.product_id
 `
