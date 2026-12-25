@@ -2,7 +2,7 @@
 
 Fuentes: `PROCEDIMIENTOS_SPEC.md` (la «spec»), `AGENTS.md`, `DESIGN.md` y verificación del repositorio en `main` (`e8a4d53`, tag `v0.1.0`, 2026-12-24).
 
-> **Estado: EN CURSO.** Olas 0 a 5 completas (2026-12-24; 241 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
+> **Estado: EN CURSO.** Olas 0 a 6 completas (2026-12-24; 241 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
 
 ## Estado real verificado (2026-12-24)
 
@@ -520,22 +520,22 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
 
 ## Ola 6 — Limpieza y documentación (en paralelo)
 
-### [ ] 16. Quitar `sales:getSummary` del IPC
+### [x] 16. Quitar `sales:getSummary` del IPC
 
 - **Worktree:** `inv-ipc-cleanup` · rama `chore/ipc-cleanup`
 - **Archivos:** `electron/preload.js`, `electron/ipc/sales/salesHandlers.js`, `src/services/salesService.js`.
 - **Agente:** Claude Code · Sonnet · bajo.
 - **Tareas:**
-  - [ ] Quitar el canal en las tres capas. Conservar `salesService.getSummary` del backend: lo usa `reportsService`.
+  - [x] Quitar el canal en las tres capas. Conservar `salesService.getSummary` del backend: lo usa `reportsService`.
 - **Verificación:** `grep -rn "sales:getSummary\|sales.getSummary" src electron` no devuelve nada; `npm test`; `npm run build`; Dashboard y Reportes cargan.
 
-### [ ] 17. Manual y README
+### [x] 17. Manual y README
 
 - **Worktree:** `inv-docs-v2` · rama `docs/procedures`
 - **Archivos:** `MANUAL_USUARIO.md`, `README.md`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] **Manual:**
+  - [x] **Manual:**
     - Las cinco secciones y las cuatro vistas.
     - Registrar y anular procedimientos, cortesías y valoraciones sin insumos.
     - Crear procedimientos frecuentes.
@@ -544,10 +544,10 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
     - «También se vende suelto», costos faltantes y qué incluye la ganancia.
     - La copia previa a la actualización.
     - El nombre del instalador `0.2.0`.
-  - [ ] **README:** dominios `procedures` y `reports`, copia previa, guía de rollback (spec §6.4) y cifras de `seed:dev`.
+  - [x] **README:** dominios `procedures` y `reports`, copia previa, guía de rollback (spec §6.4) y cifras de `seed:dev`.
 - **Verificación:** cada botón y pantalla que nombra el manual existe en `src/` (`grep`). Seguirlo paso a paso con `npm run start`.
 
-### [ ] 19. Mensajes de resultado siempre a la vista
+### [x] 19. Mensajes de resultado siempre a la vista
 
 Añadido al cerrar la Ola 5. Los mensajes de éxito y de error salen al principio de la página: al guardar un formulario largo o al anular desde el historial quedan fuera de la ventana, parece que el botón no hizo nada y se puede registrar dos veces.
 
@@ -555,8 +555,8 @@ Añadido al cerrar la Ola 5. Los mensajes de éxito y de error salen al principi
 - **Archivos:** `src/components/Alert.jsx`, `src/components/TemplateForm.jsx`, `src/pages/Products.jsx`, `src/pages/Movements.jsx`, `src/pages/Backup.jsx`, `src/pages/sales/ProceduresView.jsx`, `src/pages/sales/DirectSalesView.jsx`, `src/pages/sales/TemplatesView.jsx`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] `Alert` acepta una opción para desplazar la página hasta el mensaje cuando aparece y no se ve, sin quedar bajo la cabecera fija y sin mover el foco.
-  - [ ] Usarla solo en los mensajes que responden a una acción (guardar, anular, eliminar, copiar, restaurar). No en avisos informativos, como los costos faltantes de Reportes.
+  - [x] `Alert` acepta una opción para desplazar la página hasta el mensaje cuando aparece y no se ve, sin quedar bajo la cabecera fija y sin mover el foco.
+  - [x] Usarla solo en los mensajes que responden a una acción (guardar, anular, eliminar, copiar, restaurar). No en avisos informativos, como los costos faltantes de Reportes.
 - **Verificación:** con la página bajada a 1000×700, guardar con error, guardar bien, anular y eliminar dejan el mensaje a la vista en las seis pantallas. Repetir el mismo error lo vuelve a mostrar. Abrir una pantalla o Reportes no desplaza la página.
 
 ---
@@ -592,7 +592,7 @@ Añadido al cerrar la Ola 5. Los mensajes de éxito y de error salen al principi
   - `PRODUCT.md`: procedimientos dentro del alcance, reglas y terminología.
   - `DESIGN.md`: `SectionTabs` y el ancho de 1140px.
   - `VENTAS_SPEC.md`: aviso inicial que remite a `PROCEDIMIENTOS_SPEC.md`.
-- [ ] **Versión:** `npm version 0.2.0 --no-git-tag-version` (cambia `package.json` y `package-lock.json`) y commit.
+- [ ] **Versión:** `npm version 0.2.0 --no-git-tag-version` (cambia `package.json` y `package-lock.json`) y commit. En `README.md`, quitar los tres avisos de que 0.2.0 está en desarrollo (introducción, §11 y §13).
 - [ ] `npm test`, `npx eslint .`, `npm run build` y `npm run build:win`.
 - [ ] **Empaquetado:** `npx asar list dist/win-unpacked/resources/app.asar | grep -v node_modules | grep -Ei '\.md$|test|scripts|data|backups'` no devuelve nada.
 - [ ] **Instalación en Windows.** Antes, guardar una copia de `%APPDATA%\inventario-consultorio` de este equipo; al terminar, dejarla como estaba.
