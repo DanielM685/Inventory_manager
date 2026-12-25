@@ -20,10 +20,6 @@ export function registerSalesHandlers() {
     handleResult((saleId) => salesService.getSaleItems(saleId))
   )
   ipcMain.handle(
-    'sales:getSummary',
-    handleResult((filters) => salesService.getSummary(filters ?? {}))
-  )
-  ipcMain.handle(
     'sales:getTopProducts',
     handleResult((filters) => salesService.getTopProducts(filters ?? {}))
   )

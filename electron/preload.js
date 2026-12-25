@@ -41,7 +41,6 @@ const api = {
     cancel: (saleId) => ipcRenderer.invoke('sales:cancel', saleId),
     getPage: (options) => ipcRenderer.invoke('sales:getPage', options),
     getItems: (saleId) => ipcRenderer.invoke('sales:getItems', saleId),
-    getSummary: (filters) => ipcRenderer.invoke('sales:getSummary', filters),
     getTopProducts: (filters) => ipcRenderer.invoke('sales:getTopProducts', filters)
   },
   procedures: {
