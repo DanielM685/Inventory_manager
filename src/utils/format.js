@@ -2,6 +2,14 @@ export function formatNumber(value) {
   return value.toLocaleString('es-CO')
 }
 
+export function formatQuantity(value, unit) {
+  const formatted = formatNumber(value)
+  if (!unit || unit === 'unidad') {
+    return formatted
+  }
+  return `${formatted} ${unit}`
+}
+
 export function formatMoney(amount) {
   const sign = amount < 0 ? '−' : ''
   return `${sign}$${formatNumber(Math.abs(amount))}`
