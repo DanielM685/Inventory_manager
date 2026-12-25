@@ -2,7 +2,7 @@
 
 Fuentes: `PROCEDIMIENTOS_SPEC.md` (la «spec»), `AGENTS.md`, `DESIGN.md` y verificación del repositorio en `main` (`e8a4d53`, tag `v0.1.0`, 2026-12-24).
 
-> **Estado: EN CURSO.** Olas 0 y 1 completas (2026-12-24; `main` en `0398bcd`). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
+> **Estado: EN CURSO.** Olas 0, 1 y 2 completas (2026-12-24; `main` en `150865b`, 225 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
 
 ## Estado real verificado (2026-12-24)
 
@@ -178,6 +178,7 @@ Siguen en vigor. El texto completo está en `ROADMAP_v0.1.0.md`, y los comentari
 
 - `template`: `{ id, name, name_key, suggested_price, created_at, updated_at, items: [{ product_id, product_name, product_unit, quantity }] }`.
 - `suggested_price` vacío o ausente se guarda como `null`.
+- `updateTemplate` reemplaza todo: sin `items`, el frecuente queda sin insumos, y sin `suggested_price`, sin precio. La interfaz envía siempre los dos.
 - Mantiene la invariante de nombres de la spec §5.4.
 
 ### C13 — Reportes combinados (dueño: bloque 6)
@@ -298,14 +299,14 @@ getSummary({ from, to }) // →
 
 Las pruebas usan `test/helpers/tempDb.mjs` sin modificarlo.
 
-### [ ] 3. Productos: unidad y venta suelta
+### [x] 3. Productos: unidad y venta suelta
 
 - **Worktree:** `inv-product-units` · rama `feat/product-units`
 - **Archivos:** `backend/modules/inventory/inventoryService.js`, `productRepository.js`, `movementRepository.js` y `dashboardService.js` (misma carpeta), `test/inventory.test.mjs`, `test/pagination.test.mjs`.
 - **Agente:** Antigravity · Neon · medio.
 - **Contrato que define:** C10. **Usa:** C2, C3, C6 y C8.
 - **Tareas:**
-  - [ ] Aplicar C10 y las reglas de la spec §3.
+  - [x] Aplicar C10 y las reglas de la spec §3.
 - **Verificación:** `npm test`:
   - Crear sin los campos nuevos da `unidad` y `1`. Se rechaza `unit = 'litros'`.
   - No se puede cambiar la unidad con existencias ni con movimientos; sí con cantidad 0 y sin movimientos.
@@ -313,30 +314,30 @@ Las pruebas usan `test/helpers/tempDb.mjs` sin modificarlo.
   - Un producto que está en `procedure_template_items` (insertado con SQL) no se elimina y da un `ValidationError`.
   - `PRODUCT_UNITS` coincide con los valores de `UNIT_OPTIONS`.
 
-### [ ] 4. Ventas directas
+### [x] 4. Ventas directas
 
 - **Worktree:** `inv-sales-direct` · rama `feat/sales-direct`
 - **Archivos:** `backend/modules/sales/salesService.js`, `backend/modules/sales/salesRepository.js`, `test/sales.test.mjs`.
 - **Agente:** Antigravity · Neon · medio.
 - **Usa:** C8 y C13. **No edita** `inventory`: en este worktree, las pruebas marcan `is_sellable = 0` con SQL.
 - **Tareas:**
-  - [ ] `createSale` rechaza productos con `is_sellable = 0`, sin guardar nada: «"X" no se vende suelto. Regístralo en un procedimiento o cambia esta opción en Productos.»
-  - [ ] Las líneas de venta incluyen `product_unit`.
-  - [ ] `getSummary` añade `missing_cost_count`: ventas con alguna línea de `unit_cost = 0`.
+  - [x] `createSale` rechaza productos con `is_sellable = 0`, sin guardar nada: «"X" no se vende suelto. Regístralo en un procedimiento o cambia esta opción en Productos.»
+  - [x] Las líneas de venta incluyen `product_unit`.
+  - [x] `getSummary` añade `missing_cost_count`: ventas con alguna línea de `unit_cost = 0`.
 - **Verificación:** `npm test`:
   - Una venta de 2 líneas con un producto no vendible en la segunda se revierte entera.
   - Una venta antigua de un producto que después dejó de venderse suelto se puede anular.
   - Los `deepEqual` de `getSummary` incluyen el campo nuevo.
 
-### [ ] 5. Procedimientos y procedimientos frecuentes
+### [x] 5. Procedimientos y procedimientos frecuentes
 
 - **Worktree:** `inv-procedures-api` · rama `feat/procedures-api`
 - **Archivos (todos nuevos):** `backend/modules/procedures/proceduresRepository.js`, `proceduresService.js`, `templatesRepository.js` y `templatesService.js` (misma carpeta), `test/procedures.test.mjs`, `test/procedure-templates.test.mjs`.
 - **Agente:** Claude Code · Opus · medio. Es el núcleo de la versión: descuenta stock, borra movimientos y define la matemática.
 - **Contratos que define:** C11 y C12. **Usa:** C2, C6, C8 y C16.
 - **Tareas:**
-  - [ ] Registro, anulación, consultas y cálculos de la spec §5.
-  - [ ] Procedimientos frecuentes e invariante de nombres (§5.4 y §5.5).
+  - [x] Registro, anulación, consultas y cálculos de la spec §5.
+  - [x] Procedimientos frecuentes e invariante de nombres (§5.4 y §5.5).
 - **Verificación:** `npm test`:
   - El **ejemplo de referencia** de la spec §5.2 da exactamente sus cifras, incluido el ticket promedio de 76.667.
   - Con 3 insumos, si el tercero no tiene stock, no cambia nada: stock, movimientos, procedimientos ni frecuentes (también con `save_as_template`).
