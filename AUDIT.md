@@ -1,6 +1,8 @@
 # AUDIT.md — Auditoría técnica (2026-12-15, actualizada en la auditoría final del 2026-12-21)
 
 > **Estado: CERRADA en la versión v0.1.0** (tag `v0.1.0`, 2026-12-23). Todos los hallazgos están resueltos y las verificaciones manuales de §5.4 están hechas. El resumen está en la [sección 6](#6-cierre-en-la-versión-v010).
+>
+> **v0.2.0:** la auditoría final del 2026-12-25 está en la [sección 7](#7-auditoría-final-de-la-v020).
 
 La auditoría original es del 2026-12-15. La sección 5 recoge la auditoría final de seguridad e integridad (bloque 16 de `ROADMAP.md`), hecha sobre `44fef84..2b18f15` (Olas 0–6 fusionadas en `main`). Los números de línea de las secciones 1–3 que no se marcan como resueltos se revisaron contra el código final.
 
@@ -251,3 +253,156 @@ Los hallazgos de las secciones 1–4 se resolvieron en las Olas 0–6 (ver `ROAD
 - 131 pruebas pasan, `npx eslint .` da 0 problemas y `npm run build` y `npm run build:win` son correctos.
 - El rediseño visual C'MINE posterior a la auditoría solo cambia la UI. No toca IPC, preload, servicios ni backend, así que no cambia nada de lo auditado en §5.1 y §5.2.
 - Fuera de alcance (igual que en `ROADMAP.md`): exportar reportes, la tabla `users`, firma digital del instalador y actualizaciones automáticas.
+
+## 7. Auditoría final de la v0.2.0
+
+Fecha: 2026-12-25. Bloque 18 de `ROADMAP.md`, sobre `v0.1.0..57c2fcb`. Los números de línea son los de `57c2fcb`.
+
+**Resultado: ningún hallazgo bloquea la entrega.** No hay hallazgos de gravedad Alta, hay 2 de gravedad Media y 5 de gravedad Baja. `npm test`: 241 de 241 pruebas pasan. `npx eslint .`: 0 problemas. `npm run build`: correcto.
+
+«Sonda» es un script propio, fuera del repositorio, que ejecuta el código real sobre BD sintéticas. «App» es la aplicación compilada (`npm run start`) con `seed:dev` y un perfil temporal.
+
+### 7.1 Preguntas del bloque 18
+
+| # | Respuesta | Evidencia | Cómo se comprobó |
+|---|---|---|---|
+| 1. ¿Puede perderse algún dato de una BD v2 al actualizar? | **No.** Si falla la copia, no se migra. Si falla la migración o el proceso muere dentro de ella, la BD sigue en v2 con las mismas filas, y el arranque siguiente la actualiza. Aparte, una copia de seguridad de la lista sí puede perderse al restaurarla: ver V1. | `electron/main.js:149-173`; `backend/backup/backupService.js:230-275`; `backend/database/database.js:186-192` | Sondas: proceso terminado a la fuerza con todo el SQL v3 ejecutado y sin confirmar; proceso terminado a mitad de la copia de una BD de 123 MB; carpeta de copias inutilizable; migración que falla. Pruebas: `migration-v3.test.mjs` |
+| 2. ¿Hay algún camino que migre sin copia previa? | **En el arranque, no**, tampoco en arranques repetidos tras un fallo (cada uno crea otra copia: ver V4). **Al restaurar** un respaldo v2 se migra una copia temporal y el original no se modifica. La excepción es la copia más antigua de una lista de 30: la rotación la borra (V1). | `main.js:150-176`; `backupService.js:529-547` | Sondas: 4 arranques fallidos seguidos; restaurar un v2 de la lista. Desde archivo: lectura y `restore.test.mjs` |
+| 3. ¿Queda algún `JOIN` que multiplique el precio? | **No.** El costo de cada procedimiento sale de subconsultas y `price` se suma una sola vez. El único `JOIN` de `procedures` con `procedure_items` en los reportes no usa `price`. En ventas el precio es de la línea, así que unir `sales` con `sale_items` no lo duplica. | `proceduresRepository.js:10-28`, `125-140`, `161-212`; `salesRepository.js:19-33`, `87-141`; `movementOriginRepository.js:15-32` | Sonda: 600 registros aleatorios comparados con la suma de cada fila y línea |
+| 4. ¿Pueden desalinearse stock, movimientos y procedimientos? | **No.** Registrar y anular corren en una transacción. Una línea repetida se rechaza en procedimientos y se descuenta bien en ventas. La segunda anulación se rechaza. Un producto con movimientos o en un frecuente no se borra. Quedan dos casos menores que no descuadran el historial: V5 (unidad de un producto en un frecuente) y V6 (stock por encima del tope). | `proceduresService.js:52-110`, `116-140`; `templatesService.js:42-69`; `salesService.js:140-201`, `212-243`; `inventoryService.js:190-197`, `221-246` | Sondas: errores de SQLite inyectados al guardar el frecuente y al borrar movimientos (contenido de las tablas idéntico después); doble anulación; 300 procedimientos y 300 ventas con 150 anulaciones (0 productos descuadrados, 0 movimientos huérfanos) |
+| 5. ¿Expone `preload.js` solo funciones explícitas y valida el backend todo lo que llega? | **Preload: sí**, 35 funciones con canal fijo, sin `invoke` genérico. **Validación: en `procedures` y `reports`, sí. En `inventory` y `sales`, parcial:** ningún dato inválido de los probados descuadra la BD, pero hay textos sin límite y tipos que terminan en el error genérico (V6). | `electron/preload.js:6-63`, `67`; `electron/ipc/ipcResult.js:31-66`; `backend/shared/normalize.js`; `inventoryService.js:55-61`, `108-114`, `146`, `201` | App: enumeración de `window.api` y ausencia de `require` y `process`. Sonda: más de 80 entradas inválidas |
+| 6. ¿Coinciden los totales entre Dashboard, Reportes e historiales? | **Sí**, con anulados, cortesías, costos faltantes, cambios posteriores de costo y límites de fecha. Las 23:30 en Bogotá cuentan como ese día. Dos matices: con la app abierta de un día para otro, el formulario y el Dashboard conservan el día anterior (V2), y las tablas de Reportes muestran como máximo 10 filas (V3). | `reportsService.js:11-31`; `src/hooks/useDashboard.js:22-28`, `61-66`; `normalize.js:17-22`; `src/utils/date.js` | Sonda: 5 rangos, 13 comparaciones en cada uno, 0 diferencias. App: Dashboard y Reportes dan la misma ganancia total |
+| 7. ¿Se muestra la aclaración en todos los totales de ganancia? | **Sí**, donde la piden la spec §5.2, §8.2, §8.5 y §8.7: ganancia estimada, resumen de Reportes y Dashboard. El desglose y las tablas por procedimiento o producto no la repiten; están en la misma vista que el resumen. | `src/components/ProcedureForm.jsx:259-267`; `src/components/ReportSummary.jsx:80-82`; `src/pages/Dashboard.jsx:53-56` | Lectura y app (Dashboard y Reportes) |
+| 8. ¿Hay ejemplos o datos de prueba en producción o en el paquete? | **No.** La migración no inserta filas y los ejemplos solo están en `scripts/` y `test/`. `app.asar` contiene `out/`, `resources/icon.png`, `package.json` y las dependencias de producción. | `database.js:102-157`; `electron-builder.yml:5-33` | `electron-builder --dir` con salida en una carpeta temporal y listado de `app.asar`; búsqueda en `src`, `backend`, `electron` y `out` |
+| 9. ¿Se cumplen C8–C16 y siguen en vigor C1–C7? | **Sí.** | Tabla de §7.2 | Lectura, pruebas y sondas |
+| 10. ¿Dice la guía de rollback algo que el código no haga? | **No.** El código de v0.1.0 rechaza la BD v3, arranca vacío al apartar `database`, lista los `backup_…` de v0.2.0 pero los rechaza, y restaura `premigracion_v2_…` con las mismas filas. El manual no trae los pasos: remite a ayuda técnica. Fuera de la guía, una frase del manual sobre la copia previa no es exacta tras un fallo (V4). | `README.md:166-179`; `MANUAL_USUARIO.md:421`, `462` | Sonda con el `backend/` del tag `v0.1.0`. El diálogo y el instalador no se probaron (§7.4) |
+
+### 7.2 Contratos C1–C16
+
+| Contrato | Estado | Evidencia |
+|---|---|---|
+| C1 — Inicialización | ✅ En vigor | `backend/` no importa `electron`. `initDatabase` cierra y relanza si falla (`database.js:202-225`). Rutas sin cambios (`main.js:21-33`) |
+| C2 — Validación | ✅ En vigor | `backend/shared/validation.js` no cambia desde v0.1.0 |
+| C3 — Dashboard | ✅ En vigor | `dashboardService.js:13-20`: misma forma y ventana de 7 días |
+| C4 — Backups | ✅ En vigor | Patrón y retención de 30 sin cambios (`backupService.js:36-37`, `162-171`). `premigracion_…` queda fuera del patrón |
+| C5 — Restauración | ✅ En vigor | Mismos métodos (`preload.js:31-38`) y solo se acepta un nombre (`backupHandlers.js`). La BD actual no cambia si algo falla; la copia elegida sí puede perderse (V1) |
+| C6 — Paginación | ✅ En vigor | `normalize.js:24-42`; aplicada a procedimientos (`proceduresService.js:142-147`) con el orden del contrato (`proceduresRepository.js:64-72`) |
+| C7 — Hooks | ✅ En vigor | Los 8 hooks de datos usan `let active` con limpieza. `useProducts` conserva su forma |
+| C8 — Esquema v3 | ✅ Cumple | El SQL de `database.js:102-157` es igual al de la spec §4 (comparado por script). Las migraciones 1 y 2 no cambian |
+| C9 — Copia previa | ✅ Cumple | `backupService.js:230-307`; orden en `main.js:150-176`; dos diálogos distintos (`main.js:157-170`) |
+| C10 — Productos | ✅ Cumple | `inventoryService.js:16`, `86-102`, `124-246`; `movementRepository.js:8-12`; `dashboardService.js:22-30` |
+| C11 — Procedimientos | ✅ Cumple | `proceduresService.js:46-180`; métricas de lista fija (`proceduresRepository.js:144-158`) |
+| C12 — Frecuentes | ✅ Cumple | `templatesService.js:108-176`; invariante de nombres en `proceduresRepository.js:102-109` |
+| C13 — Reportes combinados | ✅ Cumple | `reportsService.js:11-31`; `missing_cost_count` en `salesRepository.js:87-102` |
+| C14 — Origen | ✅ Cumple | Una consulta por página (`reportsService.js:34-53`, `movementOriginRepository.js:9-34`) |
+| C15 — IPC y servicios | ✅ Cumple | `preload.js:46-62`; `handleResult` en todos los canales nuevos; solo `src/services/` usa `window.api`; `sales:getSummary` ya no existe |
+| C16 — Utilidades y UI | ✅ Cumple | Las dos `nameKey` solo difieren en un comentario; `src/utils/supplyLines.js`, `src/components/SupplyLines.jsx`, `useProcedureTemplates.js` |
+
+### 7.3 Hallazgos
+
+Cada arreglo está redactado como un bloque para el roadmap. V1 y V4 van juntos porque comparten `backupService.js`. V2 es independiente. Los bloques que comparten algún archivo lo indican.
+
+#### Alta
+
+Ninguno.
+
+#### Media
+
+**V1. Restaurar la copia más antigua de una lista llena la borra, incluso si la restauración falla.** Reproducido. No bloquea la entrega. Ya existía en v0.1.0.
+
+- **Dónde:** `backend/backup/backupService.js:536` (copia de seguridad previa), `:198` y `:162-171` (rotación), `:546-547` (reemplazo).
+- **Pasos:** con 30 copias en la lista, pulsar «Restaurar» en la más antigua. La copia de seguridad previa es la número 31, y la rotación borra la más antigua, que es la elegida, antes de reemplazar la BD.
+- **Resultado observado:**
+  - Si todo va bien, los datos se restauran, pero el archivo elegido desaparece. Si era un respaldo v2, solo queda su contenido ya migrado a v3.
+  - Si el reemplazo falla (en la sonda, otro proceso tenía abierta la BD: `EBUSY`), la BD actual queda intacta, pero **la copia elegida ya no existe y tampoco se restauró**.
+- **Efecto para la doctora:** ve «Ocurrió un error inesperado. Intenta nuevamente.» y la copia que quería recuperar se perdió. Exige que coincidan una lista llena, la copia más antigua y un fallo, por ejemplo por un antivirus. Contradice la spec §6.3: «El archivo original no se modifica».
+- **Bloque propuesto — 20. Copias que no se pierden ni se acumulan (V1 y V4)**
+  - **Archivos:** `backend/backup/backupService.js`, `test/restore.test.mjs`, `test/migration-v3.test.mjs`, `MANUAL_USUARIO.md`.
+  - **Usa:** C4, C5 y C9 sin cambiar sus firmas.
+  - **Tareas:** durante una restauración, no rotar hasta haber reemplazado la BD, y excluir de esa rotación el archivo elegido. Para V4, ver más abajo.
+  - **Pruebas:** con 30 copias, restaurar la más antigua la conserva, tanto si termina bien como si falla el reemplazo. La siguiente copia normal vuelve a dejar 30.
+
+**V2. Con la app abierta de un día para otro, el primer registro se guarda con la fecha de ayer.** Reproducido en la app, simulando el cambio de día en la ventana. No bloquea la entrega. En ventas ya existía en v0.1.0; en procedimientos es nuevo.
+
+- **Dónde:** `src/components/ProcedureForm.jsx:41`, `src/components/SaleForm.jsx:37` y `src/hooks/useDashboard.js:21-28`, `86-98`.
+- **Pasos:** dejar abierta la vista «Procedimientos» al terminar el día. A la mañana siguiente, registrar un procedimiento sin tocar la fecha.
+- **Resultado observado:** el campo seguía en `2026-12-24` y el procedimiento se guardó con esa fecha el 2026-12-25. «Ingreso de hoy» no lo incluyó. Después de guardar, el campo pasó al día correcto, así que solo afecta al primer registro. El Dashboard tampoco se actualiza: «Ingreso de hoy» conservó la cifra del día en que se abrió hasta cambiar de pestaña.
+- **Efecto para la doctora:** ingresos asignados al día anterior, sin aviso. La fecha está a la vista, pero no se puede corregir sin anular y volver a registrar. El manual (línea 40) dice que se puede dejar la app abierta todo el día.
+- **Bloque propuesto — 21. Fecha de hoy al cambiar el día (V2)**
+  - **Archivos:** `src/hooks/useToday.js` (nuevo), `src/components/ProcedureForm.jsx`, `src/components/SaleForm.jsx`, `src/hooks/useDashboard.js`.
+  - **Usa:** C7.
+  - **Tareas:** detectar el cambio de día al recuperar el foco y con un temporizador. Si la doctora no ha tocado la fecha, pasarla a hoy; si la cambió, respetarla. Recargar el Dashboard al cambiar el día.
+  - **Pruebas:** en la app, con el reloj de la ventana simulado: la fecha sin tocar pasa a hoy, la elegida a mano se conserva y «Ingreso de hoy» se actualiza.
+
+#### Baja
+
+**V3. Las tablas de Reportes muestran 10 filas como máximo y no lo dicen.** Reproducido en el servicio; el efecto en la pantalla, solo por lectura. No bloquea.
+
+- **Dónde:** `src/hooks/useReports.js:104-115` (no envía `limit`), `backend/shared/normalize.js:5`, `backend/modules/sales/salesService.js:16`, `src/components/ReportRankings.jsx:54-61`, `135-142`, `203-210`.
+- **Entrada:** 12 nombres de procedimiento y 14 insumos usados en el periodo.
+- **Resultado observado:** 10 de 12 procedimientos y 10 de 14 insumos, sin ningún aviso.
+- **Efecto para la doctora:** puede creer que un procedimiento o un insumo no quedó registrado, o sumar la columna y no llegar al total del resumen. Los totales de arriba sí son correctos.
+- **Bloque propuesto — 22. Tablas de Reportes completas (V3)**
+  - **Archivos:** `src/hooks/useReports.js`, `src/components/ReportRankings.jsx`.
+  - **Tareas:** pedir `limit: 100`, que C11 ya admite, e indicar «Se muestran los primeros 100» cuando se llegue a ese número.
+  - **Pruebas:** en la app, con 12 nombres aparecen las 12 filas y su suma coincide con el desglose.
+
+**V4. Cada arranque con una migración que falla deja otra copia previa, y una copia interrumpida deja restos.** Reproducido. No bloquea.
+
+- **Dónde:** `backend/backup/backupService.js:245-260`, `MANUAL_USUARIO.md:421`.
+- **Pasos:** (a) una BD v2 cuya migración falla siempre (en la sonda, ya tenía una tabla `procedures`) y abrir la app 4 veces; (b) cerrar el proceso a la fuerza durante la copia.
+- **Resultado observado:** (a) 4 archivos `premigracion_v2_*.db`, y la BD intacta en v2. (b) Queda un `premigracion_v2_*.db` incompleto con su `-journal`. El arranque siguiente crea otra copia correcta y actualiza bien. Al intentar restaurar la incompleta, la app la rechaza sin tocar los datos.
+- **Efecto para la doctora:** ninguna pérdida. Si el fallo es por falta de espacio, cada intento ocupa más. En un rollback puede haber varias copias y no se sabe cuál elegir. El manual dice que al volver a abrir «no se crea otra copia previa», lo que no se cumple si la actualización falló.
+- **Arreglo propuesto:** dentro del bloque 20. Copiar primero a un nombre temporal y renombrar solo después de verificar. Borrar los temporales de intentos anteriores. No borrar copias ya verificadas. Precisar la frase del manual e indicar que, si hay varias, se elija la más reciente.
+- **Pruebas:** una copia interrumpida no deja ningún `premigracion_*.db` visible, y el arranque siguiente limpia el temporal.
+
+**V5. Se puede cambiar la unidad de un producto que está en un procedimiento frecuente.** Reproducido. No bloquea.
+
+- **Dónde:** `backend/modules/inventory/inventoryService.js:190-197`.
+- **Pasos:** crear un producto por `unidad` con cantidad 0, añadirlo a un frecuente con cantidad 2 y cambiar su unidad a `mL`.
+- **Resultado observado:** el cambio se acepta y el frecuente pasa de «2» a «2 mL» sin aviso.
+- **Efecto para la doctora:** la próxima vez que use el frecuente se cargan 2 mL en lugar de 2 frascos, así que el stock y el costo quedan mal si no lo nota. Exige un producto sin existencias ni movimientos, por eso es poco probable. La regla de la spec §3.2 no contempla los frecuentes: el código la cumple, pero la regla tiene este hueco.
+- **Bloque propuesto — 23. Unidad y frecuentes (V5)**
+  - **Archivos:** `src/components/ProductForm.jsx`; antes, la spec §3.2 (la cambia el coordinador).
+  - **Tareas:** al cambiar la unidad de un producto existente, avisar: «Si este producto está en un procedimiento frecuente, revisa allí la cantidad.» Bloquearlo en el servicio exigiría que `inventory` conociera `procedures`, y eso lo prohíbe la spec §7.1.
+  - **Pruebas:** en la app, el aviso aparece al cambiar la unidad y no aparece al crear un producto.
+
+**V6. `inventory` y `sales` validan menos que `procedures`.** Reproducido. No bloquea.
+
+- **Dónde:** `backend/modules/inventory/inventoryService.js:55-61`, `108-119`, `124-133`, `146`, `201`, `221-222`; `backend/modules/sales/salesService.js:149`, `212-219`, `254-256`; `:228` y `backend/modules/procedures/proceduresService.js:127` (tope al anular).
+- **Entradas y resultados observados:**
+  - Un nombre o una categoría de 5 MB se guardan. El formulario tampoco limita el largo.
+  - Nombre o categoría numéricos, un payload ausente o un id de tipo `true` o `{}` terminan en una excepción interna, que `handleResult` convierte en «Ocurrió un error inesperado». Lo mismo ocurre al buscar un texto de 60 KB. No se guarda nada.
+  - Con el stock en el tope de 1.000.000, anular un registro anterior lo deja en 2.000.000. Después el producto se puede editar y gastar, pero no admite entradas hasta volver a bajar del tope.
+- **Efecto para la doctora:** casi nulo en uso normal. Pegar por error un texto enorme en el nombre haría ilegible la tabla hasta corregirlo.
+- **Bloque propuesto — 24. Validación pareja en inventario y ventas (V6)**
+  - **Archivos:** `backend/modules/inventory/inventoryService.js`, `backend/modules/sales/salesService.js`, `src/components/ProductForm.jsx`, `test/inventory.test.mjs`, `test/sales.test.mjs`. Comparte `ProductForm.jsx` con el bloque 23, así que van en olas distintas.
+  - **Tareas:** exigir texto y limitar el largo del nombre (propuesta: 120), la categoría (60) y la búsqueda; pasar los ids por `toInteger`. Conservar el comportamiento al anular: rechazar una anulación por el tope sería peor.
+  - **Pruebas:** cada entrada de la lista da un `ValidationError` y no cambia la BD.
+
+**V7. «Productos vendidos» muestra la cantidad sin unidad.** Solo por lectura. No bloquea.
+
+- **Dónde:** `src/components/ReportRankings.jsx:254`; `backend/modules/sales/salesRepository.js:119-140` no devuelve `product_unit`.
+- **Entrada:** vender 30 mL de un producto en `mL`.
+- **Resultado:** la fila dice «30», igual que un producto por unidades. El detalle de la venta sí dice «30 mL».
+- **Efecto para la doctora:** puede leer 30 frascos donde hay 30 mL. Solo afecta a productos en mL que también se venden sueltos.
+- **Bloque propuesto — 25. Unidad en «Productos vendidos» (V7)**
+  - **Archivos:** `backend/modules/sales/salesRepository.js`, `src/components/ReportRankings.jsx`, `test/sales.test.mjs`. Comparte `ReportRankings.jsx` con el bloque 22 y `sales.test.mjs` con el 24: deben ir en olas distintas.
+  - **Tareas:** añadir `product_unit` al resultado y mostrarlo con `formatQuantity`.
+  - **Pruebas:** `getTopProducts` devuelve la unidad de cada producto.
+
+#### Decisiones aceptadas que conviene recordar
+
+No son hallazgos y ninguna parece peligrosa.
+
+- «Productos vendidos» permite ordenar por cantidad, lo que mezcla mL con unidades. La spec §8.5 lo evita en los insumos, pero aquí mantiene la tabla de v0.1.0.
+- `nameKey` ignora espacios, tildes y la virgulilla de la ñ (spec §5.4). Dos nombres que solo se diferencien en eso, como «Dosis 1 10» y «Dosis 11 0», son el mismo procedimiento.
+
+### 7.4 Sin comprobar: queda para el Cierre
+
+- Instalador, reinstalación encima e instancia única en Windows. Aquí solo se empaquetó sin instalar (`--dir`).
+- Los diálogos nativos de error del arranque (copia previa fallida y BD dañada) y los de «Restaurar desde archivo…» y «Guardar copia en otro disco…». Se comprobaron la lógica y los textos por lectura, no las ventanas.
+- El reinicio automático de la app después de restaurar.
+- El rollback con el instalador de v0.1.0: según `ROADMAP.md` no se ensaya. Se probó con su código de `backend/`.
+- Disco lleno y corte de luz reales. Se simularon con una carpeta inutilizable y con procesos terminados a la fuerza; un corte de luz puede perder además lo que el sistema no haya escrito en el disco.
+- El recorrido completo de `MANUAL_USUARIO.md` en la app instalada.
