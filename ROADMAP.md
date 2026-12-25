@@ -2,7 +2,7 @@
 
 Fuentes: `PROCEDIMIENTOS_SPEC.md` (la «spec»), `AGENTS.md`, `DESIGN.md` y verificación del repositorio en `main` (`e8a4d53`, tag `v0.1.0`, 2026-12-24).
 
-> **Estado: EN CURSO.** Olas 0 a 8 completas (2026-12-25; 252 pruebas). Falta el Cierre. El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
+> **Estado: EN CURSO.** Olas 0 a 8 completas (2026-12-25; 252 pruebas). Cierre en curso: versión 0.2.0 e instalador generados; falta probar la instalación y publicar. El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
 
 ## Estado real verificado (2026-12-24)
 
@@ -630,14 +630,15 @@ Salen de `AUDIT.md` §7.3 (hallazgos V1 a V7). Ninguno bloquea la entrega. Aquí
 ## Cierre (carpeta principal)
 
 - [x] Corregir los hallazgos de la Ola 7 que bloqueen la entrega (ninguno bloquea; los que se corrigen están en la Ola 8).
-- [ ] **Documentos compartidos:**
+- [x] **Documentos compartidos:**
   - `AGENTS.md`: dominios `procedures` y `reports`, `src/pages/sales/`, componentes, hooks y utilidades nuevos, cifras de `seed:dev`, `PROCEDIMIENTOS_SPEC.md` y `ROADMAP_v0.1.0.md`.
   - `PRODUCT.md`: procedimientos dentro del alcance, reglas y terminología.
   - `DESIGN.md`: `SectionTabs` y el ancho de 1140px.
   - `VENTAS_SPEC.md`: aviso inicial que remite a `PROCEDIMIENTOS_SPEC.md`.
-- [ ] **Versión:** `npm version 0.2.0 --no-git-tag-version` (cambia `package.json` y `package-lock.json`) y commit. En `README.md`, quitar los tres avisos de que 0.2.0 está en desarrollo (introducción, §11 y §13).
-- [ ] `npm test`, `npx eslint .`, `npm run build` y `npm run build:win`.
-- [ ] **Empaquetado:** `npx asar list dist/win-unpacked/resources/app.asar | grep -v node_modules | grep -Ei '\.md$|test|scripts|data|backups'` no devuelve nada.
+- [x] **Versión:** `npm version 0.2.0 --no-git-tag-version` (cambia `package.json` y `package-lock.json`) y commit. En `README.md`, quitar los tres avisos de que 0.2.0 está en desarrollo (introducción, §11 y §13).
+- [x] `npm test`, `npx eslint .`, `npm run build` y `npm run build:win`.
+- [x] **Empaquetado:** `npx asar list dist/win-unpacked/resources/app.asar | grep -v node_modules | grep -Ei '\.md$|test|scripts|data|backups'` no devuelve nada.
+- [x] **App empaquetada sin instalar** (`dist/win-unpacked`, con perfiles temporales): arranca vacía sin `premigracion_*`; actualiza una BD v2 sintética con su copia previa y las mismas filas; restaura una copia y se reinicia sola; si no puede crear la copia previa, muestra el aviso y no migra.
 - [ ] **Instalación en Windows.** Antes, guardar una copia de `%APPDATA%\inventario-consultorio` de este equipo; al terminar, dejarla como estaba.
   1. Instalar v0.2.0 sin datos previos y abrirla: arranca vacía y no se crea ninguna copia `premigracion_*`.
   2. Crear un producto y un procedimiento frecuente, y registrar y anular un procedimiento.
