@@ -17,10 +17,6 @@ export function getItems(saleId) {
   return window.api.sales.getItems(saleId)
 }
 
-export function getSummary(filters) {
-  return window.api.sales.getSummary(filters)
-}
-
 export function getTopProducts(filters) {
   return window.api.sales.getTopProducts(filters)
 }
