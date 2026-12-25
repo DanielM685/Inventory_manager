@@ -25,6 +25,7 @@ import {
   runMigrations
 } from '../backend/database/database.js'
 import {
+  DAMAGED_DATABASE_CODE,
   backupBeforeMigration,
   configureBackupsDir,
   createManualBackup
@@ -500,7 +501,10 @@ describe('copia previa a la migración (C9)', () => {
     closeSync(fd)
     const before = sha256(databasePath)
 
-    await assert.rejects(() => backupBeforeMigration(databasePath), /está dañado o no es válido/)
+    await assert.rejects(() => backupBeforeMigration(databasePath), {
+      code: DAMAGED_DATABASE_CODE,
+      message: /está dañado o no es válido/
+    })
 
     assert.deepEqual(readdirSync(backupsDir), [])
     assert.equal(sha256(databasePath), before)
@@ -510,7 +514,10 @@ describe('copia previa a la migración (C9)', () => {
     writeFileSync(databasePath, 'esto no es una base de datos')
     const before = sha256(databasePath)
 
-    await assert.rejects(() => backupBeforeMigration(databasePath), /está dañado o no es válido/)
+    await assert.rejects(() => backupBeforeMigration(databasePath), {
+      code: DAMAGED_DATABASE_CODE,
+      message: /está dañado o no es válido/
+    })
 
     assert.equal(sha256(databasePath), before)
     assert.deepEqual(readdirSync(join(tmp.dir, 'data')), ['consultorio.db'])

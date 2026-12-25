@@ -39,6 +39,8 @@ export const BACKUP_RETENTION_COUNT = 30
 // asi no se lista y ninguna rotacion la borra. Se recupera con "Restaurar desde archivo".
 const PRE_MIGRATION_FILE_PREFIX = 'premigracion_v'
 const DAMAGED_DATABASE_MESSAGE = 'El archivo de la base de datos está dañado o no es válido.'
+// `code` del error cuando la BD no se puede leer: electron/main.js muestra otro dialogo.
+export const DAMAGED_DATABASE_CODE = 'DATABASE_DAMAGED'
 const AUTOMATIC_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000 // "maximo uno por dia"
 
 // La carpeta la decide electron/main.js (contrato C1 de ROADMAP.md): userData/backups
@@ -259,7 +261,7 @@ export async function backupBeforeMigration(databasePath) {
     } catch (error) {
       // Incluye los codigos extendidos, como SQLITE_CORRUPT_INDEX.
       if (/^SQLITE_(NOTADB|CORRUPT)/.test(error.code)) {
-        throw new Error(`${DAMAGED_DATABASE_MESSAGE} (${error.message})`, { cause: error })
+        throw damagedDatabaseError(error.message, error)
       }
       throw error
     } finally {
@@ -268,14 +270,18 @@ export async function backupBeforeMigration(databasePath) {
   })
 }
 
+function damagedDatabaseError(detail, cause) {
+  const error = new Error(`${DAMAGED_DATABASE_MESSAGE} (${detail})`, { cause })
+  error.code = DAMAGED_DATABASE_CODE
+  return error
+}
+
 function verifyPreMigrationCopy(copyPath, expectedVersion) {
   const copy = new Database(copyPath, { readonly: true, fileMustExist: true })
   try {
     const integrity = copy.pragma('integrity_check')
     if (integrity.length !== 1 || integrity[0].integrity_check !== 'ok') {
-      throw new Error(
-        `${DAMAGED_DATABASE_MESSAGE} (integrity_check: ${integrity[0]?.integrity_check})`
-      )
+      throw damagedDatabaseError(`integrity_check: ${integrity[0]?.integrity_check}`)
     }
     const version = copy.pragma('user_version', { simple: true })
     if (version !== expectedVersion) {

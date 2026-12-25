@@ -5,6 +5,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { registerIpcHandlers } from './ipc/index.js'
 import { initDatabase } from '../backend/database/database.js'
 import {
+  DAMAGED_DATABASE_CODE,
   backupBeforeMigration,
   configureBackupsDir,
   runAutomaticBackupIfNeeded
@@ -153,12 +154,17 @@ if (!app.requestSingleInstanceLock()) {
       }
     } catch (error) {
       console.error('[backup] Error al crear la copia previa a la migracion:', error)
+      const damaged = error?.code === DAMAGED_DATABASE_CODE
       dialog.showErrorBox(
-        'No se pudo preparar la actualización',
-        'No se pudo crear la copia de seguridad previa a la actualización, así que la ' +
-          'aplicación se cerrará. Tus datos no se modificaron.\n\n' +
-          'Revisa que haya espacio libre en el disco y vuelve a abrir la aplicación. ' +
-          'Si el problema continúa, pide ayuda técnica.\n\n' +
+        damaged ? 'No se pudo abrir la base de datos' : 'No se pudo preparar la actualización',
+        (damaged
+          ? 'El archivo de datos está dañado, así que la aplicación se cerrará. ' +
+            'No se modificó nada.\n\n' +
+            'Pide ayuda técnica para recuperar una copia de seguridad.\n\n'
+          : 'No se pudo crear la copia de seguridad previa a la actualización, así que la ' +
+            'aplicación se cerrará. Tus datos no se modificaron.\n\n' +
+            'Revisa que haya espacio libre en el disco y vuelve a abrir la aplicación. ' +
+            'Si el problema continúa, pide ayuda técnica.\n\n') +
           `Archivo: ${databasePath}\n\n` +
           `Detalle: ${error?.message ?? error}`
       )
