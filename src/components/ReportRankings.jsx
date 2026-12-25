@@ -1,5 +1,6 @@
 import { EMPTY, HINT, SELECT, TABLE, TABLE_SCROLL, TD_NUMBER, TH, TH_NUMBER, TR } from './styles'
 import { formatMoney, formatNumber, formatPercent, formatQuantity } from '../utils/format'
+import { REPORT_TABLE_LIMIT } from '../hooks/useReports'
 
 const PROCEDURE_METRIC_LABELS = {
   count: 'veces',
@@ -20,6 +21,8 @@ const PRODUCT_METRIC_LABELS = {
   profit: 'ganancia',
   margin: 'margen'
 }
+
+const LIMITED_ROWS_TEXT = `Se muestran los primeros ${REPORT_TABLE_LIMIT}`
 
 function safeMoney(value) {
   if (value === null || value === undefined) return '—'
@@ -128,6 +131,9 @@ function ReportRankings({
             </table>
           </div>
         )}
+        {topProcedures.length >= REPORT_TABLE_LIMIT && (
+          <p className={`mt-2 ${HINT}`}>{LIMITED_ROWS_TEXT}</p>
+        )}
       </section>
 
       {/* 6. Insumos usados en procedimientos */}
@@ -196,6 +202,9 @@ function ReportRankings({
             </table>
           </div>
         )}
+        {supplyUsage.length >= REPORT_TABLE_LIMIT && (
+          <p className={`mt-2 ${HINT}`}>{LIMITED_ROWS_TEXT}</p>
+        )}
       </section>
 
       {/* 7. Productos vendidos */}
@@ -251,7 +260,9 @@ function ReportRankings({
                     <th scope="row" className="py-2.5 pr-4 text-left font-semibold text-ink-900">
                       {item.product_name}
                     </th>
-                    <td className={TD_NUMBER}>{formatNumber(item.quantity_sold)}</td>
+                    <td className={TD_NUMBER}>
+                      {formatQuantity(item.quantity_sold, item.product_unit)}
+                    </td>
                     <td className={TD_NUMBER}>{safeMoney(item.revenue)}</td>
                     <td
                       className={`py-2.5 pr-4 text-right font-semibold tabular-nums last:pr-0 ${
@@ -266,6 +277,9 @@ function ReportRankings({
               </tbody>
             </table>
           </div>
+        )}
+        {topProducts.length >= REPORT_TABLE_LIMIT && (
+          <p className={`mt-2 ${HINT}`}>{LIMITED_ROWS_TEXT}</p>
         )}
       </section>
     </div>

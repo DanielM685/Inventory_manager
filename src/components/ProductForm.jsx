@@ -59,6 +59,8 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
   const [packFeedback, setPackFeedback] = useState(null)
 
   const isMl = form.unit === 'mL'
+  const originalUnit = initialProduct?.unit ?? 'unidad'
+  const showUnitNotice = isEditing && !unitLocked && form.unit !== originalUnit
   const quantityLabel = isEditing
     ? 'Cantidad actual'
     : isMl
@@ -271,6 +273,12 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
           />
         </label>
       </div>
+
+      {showUnitNotice && (
+        <p role="status" className={`mt-3 ${HINT}`}>
+          Si este producto está en un procedimiento frecuente, revisa allí la cantidad.
+        </p>
+      )}
 
       {isMl && (
         <div className="mt-5 rounded-lg border border-ink-200 bg-ink-50 p-4">

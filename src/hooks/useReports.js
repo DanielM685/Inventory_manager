@@ -3,6 +3,8 @@ import * as reportsService from '../services/reportsService'
 import * as proceduresService from '../services/proceduresService'
 import * as salesService from '../services/salesService'
 
+export const REPORT_TABLE_LIMIT = 100
+
 // Hook para la vista de Reportes combinados (PROCEDIMIENTOS_SPEC.md 8.5, contratos C7, C11, C13 y C15).
 // from/to vacios = sin limite de fecha.
 export function useReports() {
@@ -62,9 +64,21 @@ export function useReports() {
       const [summaryResult, topProceduresResult, supplyUsageResult, topProductsResult] =
         await Promise.all([
           reportsService.getSummary(filters),
-          proceduresService.getTop({ ...filters, metric: procedureMetricRef.current }),
-          proceduresService.getSupplyUsage({ ...filters, metric: supplyMetricRef.current }),
-          salesService.getTopProducts({ ...filters, metric: productMetricRef.current })
+          proceduresService.getTop({
+            ...filters,
+            metric: procedureMetricRef.current,
+            limit: REPORT_TABLE_LIMIT
+          }),
+          proceduresService.getSupplyUsage({
+            ...filters,
+            metric: supplyMetricRef.current,
+            limit: REPORT_TABLE_LIMIT
+          }),
+          salesService.getTopProducts({
+            ...filters,
+            metric: productMetricRef.current,
+            limit: REPORT_TABLE_LIMIT
+          })
         ])
 
       if (requestId !== rangeRequestRef.current) return
@@ -109,9 +123,21 @@ export function useReports() {
 
     Promise.all([
       reportsService.getSummary(filters),
-      proceduresService.getTop({ ...filters, metric: procedureMetricRef.current }),
-      proceduresService.getSupplyUsage({ ...filters, metric: supplyMetricRef.current }),
-      salesService.getTopProducts({ ...filters, metric: productMetricRef.current })
+      proceduresService.getTop({
+        ...filters,
+        metric: procedureMetricRef.current,
+        limit: REPORT_TABLE_LIMIT
+      }),
+      proceduresService.getSupplyUsage({
+        ...filters,
+        metric: supplyMetricRef.current,
+        limit: REPORT_TABLE_LIMIT
+      }),
+      salesService.getTopProducts({
+        ...filters,
+        metric: productMetricRef.current,
+        limit: REPORT_TABLE_LIMIT
+      })
     ]).then(([summaryResult, topProceduresResult, supplyUsageResult, topProductsResult]) => {
       if (!active || requestId !== rangeRequestRef.current) return
 
@@ -174,7 +200,8 @@ export function useReports() {
       const result = await proceduresService.getTop({
         from: from || undefined,
         to: to || undefined,
-        metric: nextMetric
+        metric: nextMetric,
+        limit: REPORT_TABLE_LIMIT
       })
 
       if (rangeId !== rangeRequestRef.current || requestId !== procedureRequestRef.current) return
@@ -205,7 +232,8 @@ export function useReports() {
       const result = await proceduresService.getSupplyUsage({
         from: from || undefined,
         to: to || undefined,
-        metric: nextMetric
+        metric: nextMetric,
+        limit: REPORT_TABLE_LIMIT
       })
 
       if (rangeId !== rangeRequestRef.current || requestId !== supplyRequestRef.current) return
@@ -236,7 +264,8 @@ export function useReports() {
       const result = await salesService.getTopProducts({
         from: from || undefined,
         to: to || undefined,
-        metric: nextMetric
+        metric: nextMetric,
+        limit: REPORT_TABLE_LIMIT
       })
 
       if (rangeId !== rangeRequestRef.current || requestId !== productRequestRef.current) return

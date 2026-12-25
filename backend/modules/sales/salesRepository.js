@@ -121,6 +121,7 @@ export function getTopProducts({ from = null, to = null, metric = 'quantity', li
       `SELECT
          products.id AS product_id,
          products.name AS product_name,
+         products.unit AS product_unit,
          SUM(sale_items.quantity) AS quantity_sold,
          SUM(sale_items.unit_price * sale_items.quantity) AS revenue,
          SUM((sale_items.unit_price - sale_items.unit_cost) * sale_items.quantity) AS profit,
