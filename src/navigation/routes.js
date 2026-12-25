@@ -13,6 +13,6 @@ export const routes = [
   { key: 'dashboard', label: 'Dashboard', Component: Dashboard },
   { key: 'products', label: 'Productos', Component: Products },
   { key: 'movements', label: 'Movimientos', Component: Movements },
-  { key: 'sales', label: 'Ventas', Component: Sales },
+  { key: 'sales', label: 'Procedimientos y ventas', Component: Sales },
   { key: 'backup', label: 'Copias de seguridad', Component: Backup }
 ]
