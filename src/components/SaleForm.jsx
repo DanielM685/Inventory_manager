@@ -9,7 +9,7 @@ import {
   SECTION_TITLE,
   SELECT
 } from './styles'
-import { todayIso } from '../utils/date'
+import { useToday } from '../hooks/useToday'
 import { formatMoney, formatQuantity } from '../utils/format'
 
 const emptyLine = { product_id: '', quantity: '', unit_price: '' }
@@ -34,7 +34,10 @@ function isBlank(value) {
 // El costo (unit_cost) NO aparece aqui: se resuelve automaticamente en el backend
 // a partir de products.cost_price al momento de crear la venta (ver VENTAS_SPEC.md 4.1).
 function SaleForm({ products, submitting, onSubmit }) {
-  const [saleDate, setSaleDate] = useState(todayIso())
+  // Solo se guarda la fecha elegida a mano; sin ella, el campo sigue a hoy.
+  const [chosenDate, setChosenDate] = useState(null)
+  const today = useToday()
+  const saleDate = chosenDate ?? today
   const [lines, setLines] = useState([{ ...emptyLine }])
 
   const hasUnitColumn = products.some((product) => product.unit && product.unit !== 'unidad')
@@ -85,7 +88,7 @@ function SaleForm({ products, submitting, onSubmit }) {
     const success = await onSubmit({ sale_date: saleDate, items })
     if (success) {
       setLines([{ ...emptyLine }])
-      setSaleDate(todayIso())
+      setChosenDate(null)
     }
   }
 
@@ -98,7 +101,7 @@ function SaleForm({ products, submitting, onSubmit }) {
           <input
             type="date"
             value={saleDate}
-            onChange={(e) => setSaleDate(e.target.value)}
+            onChange={(e) => setChosenDate(e.target.value)}
             className={FIELD}
             disabled={submitting}
             required
