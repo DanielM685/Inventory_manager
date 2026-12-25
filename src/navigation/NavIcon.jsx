@@ -44,7 +44,7 @@ function NavIcon({ name }) {
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="hidden h-5 w-5 shrink-0 min-[1080px]:block"
+      className="hidden h-5 w-5 shrink-0 min-[1140px]:block"
       aria-hidden="true"
     >
       {PATHS[name]}

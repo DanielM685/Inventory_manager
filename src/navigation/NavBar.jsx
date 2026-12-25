@@ -4,7 +4,7 @@ function NavBar({ routes, activeKey, onSelect }) {
   return (
     <nav
       aria-label="Secciones de la aplicación"
-      className="flex min-w-0 items-stretch gap-3 overflow-x-auto min-[860px]:gap-5 min-[1080px]:gap-8"
+      className="flex min-w-0 items-stretch gap-3 overflow-x-auto min-[940px]:gap-5 min-[1140px]:gap-8"
     >
       {routes.map((route) => {
         const isActive = activeKey === route.key
