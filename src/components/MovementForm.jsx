@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import DirectionIcon from './DirectionIcon'
 import { BUTTON_ENTRY, BUTTON_EXIT, FIELD, HINT, LABEL, PANEL, SELECT } from './styles'
+import { formatQuantity } from '../utils/format'
 
 function MovementForm({
   title,
@@ -15,6 +16,8 @@ function MovementForm({
   const [quantity, setQuantity] = useState('')
 
   const isEntry = variant === 'entry'
+  const selectedProduct = products.find((product) => String(product.id) === productId)
+  const quantityLabel = selectedProduct?.unit === 'mL' ? 'Cantidad (mL)' : 'Cantidad'
   async function handleSubmit(event) {
     event.preventDefault()
     if (!productId || !quantity) return
@@ -42,29 +45,35 @@ function MovementForm({
         </p>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-4">
-        <label className={LABEL}>
-          Producto
-          <select
-            value={productId}
-            onChange={(e) => setProductId(e.target.value)}
-            className={SELECT}
-            disabled={submitting}
-            required
-          >
-            <option value="" disabled>
-              Selecciona un producto
-            </option>
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.name} (stock: {product.quantity})
+      <div className="grid grid-cols-[minmax(0,1fr)_116px] gap-4">
+        <div className="min-w-0">
+          <label className={LABEL}>
+            Producto
+            <select
+              value={productId}
+              onChange={(e) => setProductId(e.target.value)}
+              className={SELECT}
+              disabled={submitting}
+              required
+            >
+              <option value="" disabled>
+                Selecciona un producto
               </option>
-            ))}
-          </select>
-        </label>
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name} (stock: {formatQuantity(product.quantity, product.unit)})
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className={`mt-1.5 min-h-[20px] ${HINT}`}>
+            {selectedProduct &&
+              `Stock disponible: ${formatQuantity(selectedProduct.quantity, selectedProduct.unit)}`}
+          </p>
+        </div>
 
         <label className={LABEL}>
-          Cantidad
+          {quantityLabel}
           <input
             type="number"
             min="1"

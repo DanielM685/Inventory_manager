@@ -6,7 +6,7 @@ import MovementHistoryTable from '../components/MovementHistoryTable'
 import Alert from '../components/Alert'
 import { formatMoney, formatNumber } from '../utils/format'
 
-function Figure({ label, value, lead = false, alert = false }) {
+function Figure({ label, value, lead = false, alert = false, note }) {
   return (
     <div>
       <dt className={`text-ink-500 ${lead ? 'text-sm min-[1200px]:text-[15px]' : 'text-sm'}`}>
@@ -21,6 +21,7 @@ function Figure({ label, value, lead = false, alert = false }) {
       >
         {value}
       </dd>
+      {note && <dd className="mt-0.5 text-sm font-normal text-ink-500">{note}</dd>}
     </div>
   )
 }
@@ -52,6 +53,7 @@ function Dashboard() {
                 label="Ganancia total"
                 value={show(formatMoney, summary.totalProfit)}
                 alert={summary.totalProfit < 0}
+                note="Sin honorarios ni otros gastos"
               />
             </div>
             <div className={figures}>

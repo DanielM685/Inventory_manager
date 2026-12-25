@@ -1,10 +1,7 @@
 import { useState } from 'react'
+import { formatQuantity } from '../utils/format'
 
 const COLLAPSED_COUNT = 8
-
-function formatNumber(value) {
-  return value.toLocaleString('es-CO')
-}
 
 // Fraccion de la cantidad minima que hay disponible. Con minimo 0 el producto
 // solo entra en esta lista si esta agotado, asi que la fraccion es 0.
@@ -27,7 +24,8 @@ function LowStockItem({ product }) {
         <span className="shrink-0 text-sm tabular-nums text-ink-500">
           {isOut && <strong className="font-semibold text-brick-600">Agotado · </strong>}
           {isAtMinimum && 'En el mínimo · '}
-          {formatNumber(product.quantity)} de {formatNumber(product.minimum_quantity)}
+          {formatQuantity(product.quantity, product.unit)} de{' '}
+          {formatQuantity(product.minimum_quantity, product.unit)}
         </span>
       </div>
       <svg className="mt-1.5 block h-1.5 w-full" aria-hidden="true">

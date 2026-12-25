@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as movementService from '../services/movementService'
+import { formatQuantity } from '../utils/format'
 
 const typeLabel = { ENTRY: 'Entrada', EXIT: 'Salida' }
 export const MOVEMENTS_PAGE_SIZE = 50
+
+function quantityWithUnit(quantity, unit) {
+  const formatted = formatQuantity(quantity, unit)
+  if (unit === 'mL') return formatted
+  return `${formatted} ${quantity === 1 ? 'unidad' : 'unidades'}`
+}
+
+function successMessageFor(movement, product) {
+  return `${typeLabel[movement.type]} registrada: ${quantityWithUnit(movement.quantity, product.unit)} de "${product.name}". Stock resultante: ${quantityWithUnit(product.quantity, product.unit)}.`
+}
 
 export function useMovements() {
   const [movements, setMovements] = useState([])
@@ -65,9 +76,7 @@ export function useMovements() {
 
       if (result.success) {
         const { product, movement } = result.data
-        setSuccessMessage(
-          `${typeLabel[movement.type]} registrada: ${movement.quantity} unidad(es) de "${product.name}". Stock resultante: ${product.quantity}.`
-        )
+        setSuccessMessage(successMessageFor(movement, product))
         loadHistory()
         return true
       }
@@ -87,9 +96,7 @@ export function useMovements() {
 
       if (result.success) {
         const { product, movement } = result.data
-        setSuccessMessage(
-          `${typeLabel[movement.type]} registrada: ${movement.quantity} unidad(es) de "${product.name}". Stock resultante: ${product.quantity}.`
-        )
+        setSuccessMessage(successMessageFor(movement, product))
         loadHistory()
         return true
       }
