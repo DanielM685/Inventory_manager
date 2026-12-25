@@ -62,7 +62,7 @@ Cada bloque indica `Entorno · Modelo · esfuerzo` (bajo / medio / alto). En Ope
 | **Claude Code · Sonnet** | Superficie IPC/preload | 6, 16 |
 | **Antigravity · Neon** (más capaz) | Lógica de dominio con pruebas y la UI principal, sobre contratos ya escritos | 3, 4, 12 |
 | **Antigravity · Helio** (ligero) | Hooks acotados, utilidades con pruebas y UI con flujos sensibles | 2, 9, 11, 13, 14 |
-| **OpenCode** (gratuito) | UI mecánica, datos de prueba y documentación | 7, 8, 10, 15, 17 |
+| **OpenCode** (gratuito) | UI mecánica, datos de prueba y documentación | 7, 8, 10, 15, 17, 19 |
 
 ### Flujo
 
@@ -89,7 +89,7 @@ Un worktree creado con `git worktree add` no trae `node_modules`: hay que hacer 
 | 3 | 6, 7 | Reportes, IPC y datos de prueba |
 | 4 | 8, 9, 10, 11 | Navegación, Productos, Movimientos, Dashboard y piezas comunes |
 | 5 | 12, 13, 14, 15 | Las cuatro vistas de «Procedimientos y ventas» |
-| 6 | 16, 17 | Limpieza de IPC, manual y README |
+| 6 | 16, 17, 19 | Limpieza de IPC, manual y README, y mensajes a la vista |
 | 7 | 18 | Auditoría final |
 | Cierre | — | Versión, documentos e instalador |
 
@@ -546,6 +546,18 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
     - El nombre del instalador `0.2.0`.
   - [ ] **README:** dominios `procedures` y `reports`, copia previa, guía de rollback (spec §6.4) y cifras de `seed:dev`.
 - **Verificación:** cada botón y pantalla que nombra el manual existe en `src/` (`grep`). Seguirlo paso a paso con `npm run start`.
+
+### [ ] 19. Mensajes de resultado siempre a la vista
+
+Añadido al cerrar la Ola 5. Los mensajes de éxito y de error salen al principio de la página: al guardar un formulario largo o al anular desde el historial quedan fuera de la ventana, parece que el botón no hizo nada y se puede registrar dos veces.
+
+- **Worktree:** `inv-ui-messages` · rama `fix/visible-messages`
+- **Archivos:** `src/components/Alert.jsx`, `src/components/TemplateForm.jsx`, `src/pages/Products.jsx`, `src/pages/Movements.jsx`, `src/pages/Backup.jsx`, `src/pages/sales/ProceduresView.jsx`, `src/pages/sales/DirectSalesView.jsx`, `src/pages/sales/TemplatesView.jsx`.
+- **Agente:** OpenCode.
+- **Tareas:**
+  - [ ] `Alert` acepta una opción para desplazar la página hasta el mensaje cuando aparece y no se ve, sin quedar bajo la cabecera fija y sin mover el foco.
+  - [ ] Usarla solo en los mensajes que responden a una acción (guardar, anular, eliminar, copiar, restaurar). No en avisos informativos, como los costos faltantes de Reportes.
+- **Verificación:** con la página bajada a 1000×700, guardar con error, guardar bien, anular y eliminar dejan el mensaje a la vista en las seis pantallas. Repetir el mismo error lo vuelve a mostrar. Abrir una pantalla o Reportes no desplaza la página.
 
 ---
 
