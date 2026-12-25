@@ -7,6 +7,8 @@ import {
   registerExit
 } from '../backend/modules/inventory/inventoryService.js'
 import { createSale } from '../backend/modules/sales/salesService.js'
+import { createProcedure } from '../backend/modules/procedures/proceduresService.js'
+import { createTemplate } from '../backend/modules/procedures/templatesService.js'
 
 const DB_PATH = join(process.cwd(), 'data', 'consultorio.db')
 const FORCE = process.argv.includes('--force')
@@ -218,9 +220,133 @@ function main() {
       })
     }
 
+    // 5 insumos nuevos que solo se usan en procedimientos: dos en mL y uno con costo 0.
+    // Se crean con cantidad 0 y cada uno recibe todo su stock en UNA entrada. Las
+    // existencias finales (tras los procedimientos) quedan por encima de su mínimo.
+    const supplyDefs = [
+      {
+        name: 'Solución fisiológica 100 mL',
+        category: 'Insumos',
+        unit: 'mL',
+        minimum_quantity: 5,
+        cost_price: 3500,
+        entryQuantity: 250
+      },
+      {
+        name: 'Vitamina C ampolla 10 mL',
+        category: 'Medicamento',
+        unit: 'mL',
+        minimum_quantity: 5,
+        cost_price: 2000,
+        entryQuantity: 100
+      },
+      {
+        name: 'Equipo de venoclisis',
+        category: 'Insumos',
+        unit: 'unidad',
+        minimum_quantity: 5,
+        cost_price: 1800,
+        entryQuantity: 50
+      },
+      {
+        name: 'Catéter intravenoso 22G',
+        category: 'Insumos',
+        unit: 'unidad',
+        minimum_quantity: 5,
+        cost_price: 1200,
+        entryQuantity: 20
+      },
+      {
+        name: 'Ampolla de ejemplo sin costo',
+        category: 'Insumos',
+        unit: 'unidad',
+        minimum_quantity: 5,
+        cost_price: 0,
+        entryQuantity: 30
+      }
+    ]
+
+    const supplies = []
+    for (const def of supplyDefs) {
+      const supply = createProduct({
+        name: def.name,
+        category: def.category,
+        quantity: 0,
+        minimum_quantity: def.minimum_quantity,
+        cost_price: def.cost_price,
+        sale_price: 0,
+        unit: def.unit,
+        is_sellable: false
+      })
+      registerEntry(supply.id, def.entryQuantity)
+      supplies.push(supply)
+    }
+
+    // 3 procedimientos frecuentes ficticios: 3 insumos, 2 insumos (incluye el de costo 0)
+    // y «Valoración» sin insumos. El insumo de costo 0 solo se usa en el segundo.
+    const sueroterapiaTemplate = createTemplate({
+      name: 'Sueroterapia',
+      suggested_price: 180000,
+      items: [
+        { product_id: supplies[0].id, quantity: 10 },
+        { product_id: supplies[1].id, quantity: 2 },
+        { product_id: supplies[2].id, quantity: 1 }
+      ]
+    })
+    const curacionTemplate = createTemplate({
+      name: 'Curación simple',
+      suggested_price: 80000,
+      items: [
+        { product_id: supplies[3].id, quantity: 1 },
+        { product_id: supplies[4].id, quantity: 2 }
+      ]
+    })
+    const valoracionTemplate = createTemplate({
+      name: 'Valoración',
+      suggested_price: 50000,
+      items: []
+    })
+
+    // 30 procedimientos, uno por cada día de los últimos 30 (hoy incluido):
+    // 20 de Sueroterapia (3 cortesías con precio 0), 5 de Curación simple y 5 valoraciones.
+    // Movimientos de procedimientos: 20 * 3 + 5 * 2 + 5 * 0 = 70.
+    // Los 5 de Curación simple usan el insumo sin costo: 5 con costo faltante.
+    const procedurePlan = []
+    for (let i = 0; i < 20; i += 1) {
+      const isCourtesy = i === 4 || i === 11 || i === 18
+      procedurePlan.push({
+        template: sueroterapiaTemplate,
+        price: isCourtesy ? 0 : 180000
+      })
+    }
+    for (let i = 0; i < 5; i += 1) {
+      procedurePlan.push({ template: curacionTemplate, price: 80000 })
+    }
+    for (let i = 0; i < 5; i += 1) {
+      procedurePlan.push({ template: valoracionTemplate, price: 50000 })
+    }
+
+    for (let index = 0; index < procedurePlan.length; index += 1) {
+      const entry = procedurePlan[index]
+      createProcedure({
+        name: entry.template.name,
+        procedure_date: saleDateDaysAgo(29 - index),
+        price: entry.price,
+        items: entry.template.items.map((item) => ({
+          product_id: item.product_id,
+          quantity: item.quantity
+        }))
+      })
+    }
+
     console.log('[seed:dev] Base de datos sembrada correctamente en ' + DB_PATH)
     console.log(
-      '[seed:dev] Productos: 15, movimientos directos: 100, ventas: 60 (total movimientos: 160).'
+      '[seed:dev] Productos: 20 (15 originales + 5 insumos), movimientos: 235 ' +
+        '(100 directos, 5 entradas de insumos, 60 de ventas, 70 de procedimientos).'
+    )
+    console.log(
+      '[seed:dev] Ventas: 60, procedimientos: 30 (3 cortesías, 5 con costo faltante), ' +
+        'frecuentes: 3, stock bajo: 3.'
     )
   } finally {
     closeDatabase()
