@@ -4,6 +4,8 @@ import { registerMovementHandlers } from './inventory/movementHandlers.js'
 import { registerDashboardHandlers } from './inventory/dashboardHandlers.js'
 import { registerBackupHandlers } from './backupHandlers.js'
 import { registerSalesHandlers } from './sales/salesHandlers.js'
+import { registerProcedureHandlers } from './procedures/procedureHandlers.js'
+import { registerReportsHandlers } from './reports/reportsHandlers.js'
 
 // Punto unico de registro de handlers IPC, organizados por dominio.
 export function registerIpcHandlers() {
@@ -13,4 +15,6 @@ export function registerIpcHandlers() {
   registerDashboardHandlers()
   registerBackupHandlers()
   registerSalesHandlers()
+  registerProcedureHandlers()
+  registerReportsHandlers()
 }
