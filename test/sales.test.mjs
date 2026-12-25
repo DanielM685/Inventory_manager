@@ -420,7 +420,13 @@ describe('salesService: reportes (getSummary y getTopProducts) y filtros', () =>
   })
 
   it('getSummary devuelve ceros sin ventas y suma correctamente con y sin rango de fechas', () => {
-    assert.deepEqual(getSummary(), { sales_count: 0, revenue: 0, cost: 0, profit: 0 })
+    assert.deepEqual(getSummary(), {
+      sales_count: 0,
+      revenue: 0,
+      cost: 0,
+      profit: 0,
+      missing_cost_count: 0
+    })
 
     const p1 = seedProduct({ name: 'A', quantity: 20, cost_price: 1000, sale_price: 3000 })
     const p2 = seedProduct({ name: 'B', quantity: 20, cost_price: 5000, sale_price: 8000 })
@@ -450,7 +456,8 @@ describe('salesService: reportes (getSummary y getTopProducts) y filtros', () =>
       sales_count: 3,
       revenue: 39500,
       cost: 20000,
-      profit: 19500
+      profit: 19500,
+      missing_cost_count: 0
     })
 
     // Cadena vacia equivale a sin limite.
@@ -458,7 +465,8 @@ describe('salesService: reportes (getSummary y getTopProducts) y filtros', () =>
       sales_count: 3,
       revenue: 39500,
       cost: 20000,
-      profit: 19500
+      profit: 19500,
+      missing_cost_count: 0
     })
 
     // Rango de abril: ventas 1 y 2.
@@ -466,7 +474,8 @@ describe('salesService: reportes (getSummary y getTopProducts) y filtros', () =>
       sales_count: 2,
       revenue: 21500,
       cost: 10000,
-      profit: 11500
+      profit: 11500,
+      missing_cost_count: 0
     })
 
     // Un solo dia (from === to): solo venta 2.
@@ -474,7 +483,8 @@ describe('salesService: reportes (getSummary y getTopProducts) y filtros', () =>
       sales_count: 1,
       revenue: 7500,
       cost: 3000,
-      profit: 4500
+      profit: 4500,
+      missing_cost_count: 0
     })
 
     // Solo from: ventas 2 y 3.
@@ -482,7 +492,8 @@ describe('salesService: reportes (getSummary y getTopProducts) y filtros', () =>
       sales_count: 2,
       revenue: 25500,
       cost: 13000,
-      profit: 12500
+      profit: 12500,
+      missing_cost_count: 0
     })
 
     // Solo to: venta 1.
@@ -490,7 +501,8 @@ describe('salesService: reportes (getSummary y getTopProducts) y filtros', () =>
       sales_count: 1,
       revenue: 14000,
       cost: 7000,
-      profit: 7000
+      profit: 7000,
+      missing_cost_count: 0
     })
   })
 
@@ -628,7 +640,8 @@ describe('salesService: topes de cantidades y montos (N5)', () => {
       sales_count: 1,
       revenue: MAX_QUANTITY * MAX_AMOUNT,
       cost: MAX_QUANTITY * MAX_AMOUNT,
-      profit: 0
+      profit: 0,
+      missing_cost_count: 0
     })
   })
 
@@ -704,5 +717,227 @@ describe('salesService: topes de cantidades y montos (N5)', () => {
       ValidationError
     )
     assert.deepEqual(snapshotDbState(tmp.db), before)
+  })
+})
+
+describe('salesService: ventas directas v0.2.0 (is_sellable, product_unit y missing_cost_count)', () => {
+  let tmp
+
+  beforeEach(() => {
+    tmp = createTempDb()
+  })
+
+  afterEach(() => {
+    tmp.cleanup()
+  })
+
+  it('rechaza un producto con is_sellable = 0 con el mensaje literal y revierte la venta completa', () => {
+    const sellable = seedProduct({
+      name: 'Crema facial',
+      quantity: 10,
+      cost_price: 5000,
+      sale_price: 12000
+    })
+    const supply = seedProduct({
+      name: 'Vitamina C (mL)',
+      quantity: 30,
+      cost_price: 1167,
+      sale_price: 0
+    })
+    tmp.db.prepare('UPDATE products SET is_sellable = 0 WHERE id = ?').run(supply.id)
+
+    const before = snapshotDbState(tmp.db)
+
+    // Venta de 1 linea con producto no vendible.
+    assert.throws(
+      () =>
+        createSale({
+          sale_date: '2026-07-01',
+          items: [{ product_id: supply.id, quantity: 5, unit_price: 2000 }]
+        }),
+      {
+        name: 'ValidationError',
+        message:
+          '"Vitamina C (mL)" no se vende suelto. Regístralo en un procedimiento o cambia esta opción en Productos.'
+      }
+    )
+    assert.deepEqual(snapshotDbState(tmp.db), before)
+
+    // Venta de 2 lineas con el no vendible en la segunda: se revierte entera (stock, movimientos y venta).
+    assert.throws(
+      () =>
+        createSale({
+          sale_date: '2026-07-01',
+          items: [
+            { product_id: sellable.id, quantity: 2, unit_price: 12000 },
+            { product_id: supply.id, quantity: 5, unit_price: 2000 }
+          ]
+        }),
+      {
+        name: 'ValidationError',
+        message:
+          '"Vitamina C (mL)" no se vende suelto. Regístralo en un procedimiento o cambia esta opción en Productos.'
+      }
+    )
+    assert.deepEqual(snapshotDbState(tmp.db), before)
+  })
+
+  it('una venta antigua de un producto que despues paso a is_sellable = 0 se puede consultar y anular', () => {
+    const product = seedProduct({
+      name: 'Suero hidratante',
+      quantity: 10,
+      cost_price: 4000,
+      sale_price: 9000
+    })
+    const beforeSale = snapshotDbState(tmp.db)
+
+    const { sale } = createSale({
+      sale_date: '2026-07-02',
+      items: [{ product_id: product.id, quantity: 3, unit_price: 9000 }]
+    })
+
+    // El producto deja de venderse suelto despues de la venta.
+    tmp.db.prepare('UPDATE products SET is_sellable = 0 WHERE id = ?').run(product.id)
+
+    // Consultar la venta y sus lineas sigue funcionando.
+    const page = getSalesPage()
+    assert.equal(page.total, 1)
+    assert.equal(page.items[0].id, sale.id)
+    const items = getSaleItems(sale.id)
+    assert.equal(items.length, 1)
+    assert.equal(items[0].quantity, 3)
+
+    // Anular restaura el stock y borra venta y movimiento.
+    assert.equal(cancelSale(sale.id), true)
+    assert.deepEqual(snapshotDbState(tmp.db), beforeSale)
+  })
+
+  it('las lineas de venta incluyen product_unit tanto al crear como al consultar', () => {
+    const pUnidad = seedProduct({
+      name: 'Protector solar',
+      quantity: 10,
+      cost_price: 8000,
+      sale_price: 20000
+    })
+    const pMl = seedProduct({
+      name: 'Acido hialuronico',
+      quantity: 50,
+      cost_price: 1500,
+      sale_price: 4000
+    })
+    tmp.db.prepare("UPDATE products SET unit = 'mL' WHERE id = ?").run(pMl.id)
+
+    const { sale, items } = createSale({
+      sale_date: '2026-07-03',
+      items: [
+        { product_id: pUnidad.id, quantity: 1, unit_price: 20000 },
+        { product_id: pMl.id, quantity: 10, unit_price: 4000 }
+      ]
+    })
+
+    assert.equal(items[0].product_unit, 'unidad')
+    assert.equal(items[1].product_unit, 'mL')
+
+    const queriedItems = getSaleItems(sale.id)
+    assert.equal(queriedItems[0].product_unit, 'unidad')
+    assert.equal(queriedItems[1].product_unit, 'mL')
+  })
+
+  it('getSummary cuenta missing_cost_count por ventas (no por lineas) y respeta from/to', () => {
+    // Sin ventas vale 0, no null.
+    const emptySummary = getSummary()
+    assert.strictEqual(emptySummary.missing_cost_count, 0)
+
+    const pWithCost = seedProduct({
+      name: 'ConCosto',
+      quantity: 20,
+      cost_price: 2000,
+      sale_price: 5000
+    })
+    const pNoCost1 = seedProduct({
+      name: 'SinCosto1',
+      quantity: 20,
+      cost_price: 0,
+      sale_price: 3000
+    })
+    const pNoCost2 = seedProduct({
+      name: 'SinCosto2',
+      quantity: 20,
+      cost_price: 0,
+      sale_price: 4000
+    })
+
+    // Venta 1 (2026-07-01): 2 lineas, ambas sin costo -> cuenta 1 sola vez.
+    createSale({
+      sale_date: '2026-07-01',
+      items: [
+        { product_id: pNoCost1.id, quantity: 1, unit_price: 3000 },
+        { product_id: pNoCost2.id, quantity: 2, unit_price: 4000 }
+      ]
+    })
+
+    // Venta 2 (2026-07-10): 2 lineas, solo una sin costo -> cuenta 1 vez.
+    createSale({
+      sale_date: '2026-07-10',
+      items: [
+        { product_id: pWithCost.id, quantity: 1, unit_price: 5000 },
+        { product_id: pNoCost1.id, quantity: 1, unit_price: 3000 }
+      ]
+    })
+
+    // Venta 3 (2026-07-20): todas las lineas con costo -> no suma a missing_cost_count.
+    createSale({
+      sale_date: '2026-07-20',
+      items: [{ product_id: pWithCost.id, quantity: 2, unit_price: 5000 }]
+    })
+
+    // Total general: 3 ventas, 2 con costo faltante (ventas 1 y 2).
+    assert.deepEqual(getSummary(), {
+      sales_count: 3,
+      revenue: 29000,
+      cost: 6000,
+      profit: 23000,
+      missing_cost_count: 2
+    })
+
+    // Solo venta 1 (2 lineas sin costo -> missing_cost_count = 1).
+    assert.deepEqual(getSummary({ from: '2026-07-01', to: '2026-07-05' }), {
+      sales_count: 1,
+      revenue: 11000,
+      cost: 0,
+      profit: 11000,
+      missing_cost_count: 1
+    })
+
+    // Solo venta 3 (sin costos faltantes -> missing_cost_count = 0).
+    assert.deepEqual(getSummary({ from: '2026-07-15', to: '2026-07-31' }), {
+      sales_count: 1,
+      revenue: 10000,
+      cost: 4000,
+      profit: 6000,
+      missing_cost_count: 0
+    })
+
+    // Rango sin ventas -> missing_cost_count = 0 (no null).
+    const outOfRange = getSummary({ from: '2026-08-01', to: '2026-08-31' })
+    assert.deepEqual(outOfRange, {
+      sales_count: 0,
+      revenue: 0,
+      cost: 0,
+      profit: 0,
+      missing_cost_count: 0
+    })
+    assert.strictEqual(outOfRange.missing_cost_count, 0)
+
+    // Actualizar cost_price del producto despues no cambia missing_cost_count historico.
+    productRepository.update(pNoCost1.id, {
+      name: pNoCost1.name,
+      category: pNoCost1.category,
+      quantity: productRepository.findById(pNoCost1.id).quantity,
+      minimum_quantity: pNoCost1.minimum_quantity,
+      cost_price: 1500,
+      sale_price: pNoCost1.sale_price
+    })
+    assert.equal(getSummary().missing_cost_count, 2)
   })
 })
