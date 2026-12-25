@@ -1,6 +1,6 @@
 ---
 name: Inventario Consultorio
-description: Interfaz de C'MINE para inventario y ventas, unida por un trazo dorado continuo
+description: Interfaz de C'MINE para inventario, procedimientos y ventas, unida por un trazo dorado continuo
 colors:
   gold: '#C9A02C'
   gold-pale: '#E9DFC6'
@@ -117,7 +117,7 @@ Las cifras usan `tabular-nums`.
 - Cabecera fija de 72px (80px desde 1200px) con el símbolo, C'MINE y cinco secciones.
 - Todas las pantallas llegan a 1440px, con márgenes de 32px o 56px, alineadas con la cabecera.
 - El Dashboard divide el trabajo en 5/7 columnas y pasa a una por debajo de 860px.
-- Los iconos del menú aparecen desde 1080px. Por debajo de 760px se oculta el nombre junto al símbolo.
+- Los iconos del menú aparecen desde 1140px, porque «Procedimientos y ventas» necesita más ancho. Por debajo de 760px se oculta el nombre junto al símbolo.
 - La ventana de referencia es 1000×700.
 
 ## Elevation & Depth
@@ -148,6 +148,14 @@ Lo que se registra va en un panel hueso, sin borde ni sombra. Campos blancos de 
 
 Texto con una línea dorada de 4px bajo la sección activa. Al pasar el cursor, la línea es `ink-300`. La sección activa lleva `aria-current="page"`.
 
+### Section Tabs
+
+`SectionTabs.jsx`. Cambia de vista dentro de una sección, debajo del título: Procedimientos, Venta de productos, Procedimientos frecuentes y Reportes. Texto de 15px sobre una línea `ink-200` de 1px; la vista activa lleva una línea marrón de 2px y `aria-current="page"`. Es marrón y fina para no competir con la línea dorada de la cabecera. Si no caben, la fila se desplaza sin partir los nombres.
+
+### Alerts
+
+`Alert.jsx`. Mensaje con icono y borde suave: musgo para éxito, ladrillo para error, ocre para aviso y tinta para información. Los que responden a una acción (guardar, anular, eliminar, copiar, restaurar) usan `scrollOnShow`: si quedan fuera de la ventana, la página se desplaza hasta ellos, por debajo de la cabecera. Los avisos informativos no mueven la página.
+
 ### Continuous Line
 
 `ContinuousLine.jsx`. Recorre la franja de resumen y dibuja la figura de C'MINE en el centro. Es pálida (#E9DFC6) mientras carga o si falla, y se vuelve dorada de izquierda a derecha en 0,7 s cuando llegan los datos. Con movimiento reducido cambia sin animación.
@@ -172,5 +180,5 @@ Encabezados sin mayúsculas forzadas, filas separadas por líneas de 1px y canti
 ### Don't:
 
 - **Don't** escribir texto en oro.
-- **Don't** repetir la línea continua como adorno en otras pantallas: representa el vínculo entre ventas y stock.
+- **Don't** repetir la línea continua como adorno en otras pantallas: representa el vínculo entre ingresos y stock.
 - **Don't** añadir tendencias o gráficos sin datos históricos que los respalden.

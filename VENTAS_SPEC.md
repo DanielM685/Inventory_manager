@@ -1,6 +1,8 @@
 # Ventas y Análisis Económico
 ## Especificación del dominio (documento complementario a PROYECT_SPEC.md)
 
+> **Vigencia.** Este documento describe las ventas directas de productos, como en v0.1.0. Desde v0.2.0, los procedimientos, las unidades (`unidad` y `mL`), los productos «Solo procedimientos», los reportes combinados y la sección «Procedimientos y ventas» se definen en `PROCEDIMIENTOS_SPEC.md`. Si los dos se contradicen, manda `PROCEDIMIENTOS_SPEC.md`.
+
 Este documento define el dominio **`sales`** (ventas y análisis económico), una ampliación consciente del alcance original del MVP (ver sección 13 de `PROYECT_SPEC.md`, que no contemplaba ventas). Se mantiene como archivo separado — en vez de seguir creciendo `PROYECT_SPEC.md` — para que consultar un tema puntual no requiera leer todo el documento del MVP de inventario.
 
 Este documento asume conocida la arquitectura general descrita en `PROYECT_SPEC.md` (separación Main/Renderer, capas Service/Repository, organización por dominio, etc.) y solo detalla lo específico de ventas.

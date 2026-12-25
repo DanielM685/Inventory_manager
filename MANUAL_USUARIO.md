@@ -126,6 +126,8 @@ Haz clic en **"Editar"** junto al producto. Puedes cambiar el nombre, la categor
 
 La **Unidad** solo se puede cambiar si el producto **no tiene existencias (cantidad 0) ni movimientos registrados**. Si tiene existencias, la unidad aparece como texto fijo y no se puede modificar. Si la cantidad es 0 pero ya tiene movimientos, el selector se ve, pero al guardar la aplicación responde: **"No se puede cambiar la unidad: el producto ya tiene existencias o movimientos. Crea un producto nuevo con la unidad correcta."**
 
+Al cambiarla verás el aviso **"Si este producto está en un procedimiento frecuente, revisa allí la cantidad."**, porque esa cantidad pasaría a contarse en la unidad nueva.
+
 #### Cómo pasar a mL un producto antiguo
 
 Si tienes un producto creado por **Unidad** que en realidad usas por mL (por ejemplo, 3 frascos de 10 mL), no cambies su unidad: crea uno nuevo.
@@ -330,6 +332,7 @@ La vista tiene estas partes, de arriba abajo:
 - **"Procedimientos más realizados"**: columnas **Procedimiento**, **Veces**, **Ingresos**, **Costo**, **Ganancia** y **Margen**. Puedes cambiar el orden con **"Ordenar por veces"**, **"Ordenar por ingresos"**, **"Ordenar por ganancia"** o **"Ordenar por margen"**. Debajo del nombre se indica cuántas cortesías hubo.
 - **"Insumos usados en procedimientos"**: columnas **Insumo**, **Cantidad**, **Procedimientos** y **Costo**. Puedes ordenar con **"Ordenar por costo"** o **"Ordenar por número de procedimientos"**. No se puede ordenar por cantidad porque mezclaría mL con unidades. Si un insumo tenía costo $0 al usarse, aparece **"Falta un costo"** debajo del nombre.
 - **"Productos vendidos"**: solo las ventas directas, con **Producto**, **Cantidad**, **Ingresos**, **Ganancia** y **Margen**. Puedes ordenar con **"Ordenar por cantidad vendida"**, **"Ordenar por ingresos"**, **"Ordenar por ganancia"** o **"Ordenar por margen"**.
+- Cada tabla muestra hasta 100 filas. Si llega a ese número, debajo dice **"Se muestran los primeros 100"**: elige un rango de fechas más corto para ver el resto.
 
 **Qué significa "—":** un valor que no se puede calcular se muestra como **"—"**, nunca como 0. Por ejemplo, el ticket promedio o el margen aparecen como **"—"** cuando no hay procedimientos o ventas en el rango, o cuando no hay ingresos para calcular el margen (por ejemplo, si solo hay cortesías). En la lista de frecuentes, **"—"** en Precio sugerido significa que ese frecuente no tiene precio sugerido.
 

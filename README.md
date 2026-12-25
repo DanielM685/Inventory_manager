@@ -4,8 +4,6 @@ Aplicación de escritorio para la gestión de inventario de un consultorio médi
 
 Este README resume lo necesario para desarrollar, compilar y distribuir la aplicación. Para instrucciones de uso dirigidas a la doctora, ver [MANUAL_USUARIO.md](./MANUAL_USUARIO.md).
 
-> El código de esta rama corresponde a la versión de trabajo **0.2.0** (procedimientos, reportes y copia previa a la actualización). El `package.json` mantiene todavía la versión `0.1.0` hasta el cierre de la versión; el instalador de 0.2.0 aún no se ha publicado.
-
 ---
 
 ## 1. Tecnologías
@@ -244,7 +242,7 @@ Genera el instalador en:
 dist/inventario-consultorio-<version>-setup.exe
 ```
 
-Instalador NSIS, por usuario (no requiere permisos de administrador), con acceso directo en Escritorio y Menú Inicio. El nombre del archivo usa la versión de `package.json`; para 0.2.0 será `inventario-consultorio-0.2.0-setup.exe` cuando se actualice la versión al cerrar la versión.
+Instalador NSIS, por usuario (no requiere permisos de administrador), con acceso directo en Escritorio y Menú Inicio. El nombre del archivo usa la versión de `package.json`: `inventario-consultorio-0.2.0-setup.exe`.
 
 ## 12. Otros scripts
 
@@ -258,7 +256,6 @@ npm run start     # Preview de la build de producción sin generar instalador
 
 ## 13. Limitaciones conocidas
 
-- **Versión en desarrollo**: la rama corresponde a 0.2.0, pero `package.json` sigue en `0.1.0` y el instalador 0.2.0 todavía no se publica; el cierre de versión actualiza la versión.
 - Sin actualizaciones automáticas, firma digital, publicación en tiendas ni sincronización en la nube. Todo vive en este computador.
 - El instalador no está firmado digitalmente: Windows SmartScreen puede advertir al ejecutarlo por primera vez.
 - No hay exportación de reportes, usuarios ni permisos; la tabla `users` existe en el esquema pero no tiene interfaz.
