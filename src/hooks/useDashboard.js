@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as dashboardService from '../services/dashboardService'
 import * as reportsService from '../services/reportsService'
-import { todayIso } from '../utils/date'
+import { useToday } from './useToday'
 
 const emptySummary = {
   totalProducts: 0,
@@ -17,9 +17,10 @@ export function useDashboard() {
   const [recentMovements, setRecentMovements] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const today = useToday()
 
   const load = useCallback(() => {
-    const today = todayIso()
     return Promise.all([
       dashboardService.getSummary(),
       dashboardService.getLowStockProducts(),
@@ -46,7 +47,7 @@ export function useDashboard() {
         }
       }
     )
-  }, [])
+  }, [today])
 
   const applyResult = useCallback((result) => {
     const {
@@ -81,11 +82,10 @@ export function useDashboard() {
   const refresh = useCallback(() => {
     setLoading(true)
     setError(null)
-    load().then((result) => {
-      applyResult(result)
-    })
-  }, [load, applyResult])
+    setReloadKey((key) => key + 1)
+  }, [])
 
+  // Carga inicial, reintentos y cambio de dia: una respuesta anterior se descarta.
   useEffect(() => {
     let active = true
     load().then((result) => {
@@ -95,7 +95,7 @@ export function useDashboard() {
     return () => {
       active = false
     }
-  }, [load, applyResult])
+  }, [load, applyResult, reloadKey])
 
   return { summary, lowStockProducts, recentMovements, loading, error, refresh }
 }

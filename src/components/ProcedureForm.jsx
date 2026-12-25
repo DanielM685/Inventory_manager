@@ -9,7 +9,7 @@ import {
   PANEL,
   SECTION_TITLE
 } from './styles'
-import { todayIso } from '../utils/date'
+import { useToday } from '../hooks/useToday'
 import { formatMoney } from '../utils/format'
 import { linesCost, linesFromItems, toSupplyItems } from '../utils/supplyLines'
 import { nameKey } from '../utils/text'
@@ -38,13 +38,16 @@ function parseSubmitPrice(value) {
 // sin efectos que sobreescriban estado del usuario.
 function ProcedureForm({ products = [], templates = [], submitting = false, onSubmit }) {
   const [name, setName] = useState('')
-  const [procedureDate, setProcedureDate] = useState(() => todayIso())
+  // Solo se guarda la fecha elegida a mano; sin ella, el campo sigue a hoy.
+  const [chosenDate, setChosenDate] = useState(null)
   const [price, setPrice] = useState('')
   const [lines, setLines] = useState([])
   const [saveAsTemplate, setSaveAsTemplate] = useState(false)
   const [userEdited, setUserEdited] = useState(false)
   const [autoLoadedTemplateId, setAutoLoadedTemplateId] = useState(null)
   const submittingRef = useRef(false)
+  const today = useToday()
+  const procedureDate = chosenDate ?? today
 
   const formHeadingId = useId()
   const nameInputId = useId()
@@ -130,7 +133,7 @@ function ProcedureForm({ products = [], templates = [], submitting = false, onSu
 
       if (success) {
         setName('')
-        setProcedureDate(todayIso())
+        setChosenDate(null)
         setPrice('')
         setLines([])
         setSaveAsTemplate(false)
@@ -177,7 +180,7 @@ function ProcedureForm({ products = [], templates = [], submitting = false, onSu
             id={dateInputId}
             type="date"
             value={procedureDate}
-            onChange={(e) => setProcedureDate(e.target.value)}
+            onChange={(e) => setChosenDate(e.target.value)}
             className={FIELD}
             disabled={submitting}
             aria-required="true"
