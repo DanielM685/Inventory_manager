@@ -24,7 +24,8 @@ export function getLowStockProducts() {
     id: product.id,
     name: product.name,
     quantity: product.quantity,
-    minimum_quantity: product.minimum_quantity
+    minimum_quantity: product.minimum_quantity,
+    unit: product.unit
   }))
 }
 
@@ -32,6 +33,7 @@ export function getRecentMovements() {
   return movementRepository.findRecent(RECENT_MOVEMENTS_LIMIT).map((movement) => ({
     id: movement.id,
     product_name: movement.product_name,
+    product_unit: movement.product_unit,
     type: movement.type,
     quantity: movement.quantity,
     created_at: movement.created_at
