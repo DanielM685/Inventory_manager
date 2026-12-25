@@ -566,7 +566,7 @@ Añadido al cerrar la Ola 5. Los mensajes de éxito y de error salen al principi
 ### [ ] 18. Auditoría de seguridad e integridad
 
 - **Worktree:** `inv-audit-v2` · rama `docs/audit-v0.2.0`
-- **Archivos:** `AUDIT.md` (sección 7 nueva). Es un documento compartido: este bloque es el único que lo edita, en la carpeta principal y sin commit. No corrige código.
+- **Archivos:** `AUDIT.md` (sección 7 nueva). Este bloque es el único que lo edita, en su rama y con commit (el documento está en git mientras dura v0.2.0). No corrige código.
 - **Agente:** Claude Code · Opus · medio.
 - **Tareas:**
   - [ ] Revisar `git diff v0.1.0..main` con estas preguntas:
