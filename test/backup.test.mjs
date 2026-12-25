@@ -6,12 +6,14 @@ import Database from 'better-sqlite3'
 import { closeDatabase } from '../backend/database/database.js'
 import {
   BACKUP_RETENTION_COUNT,
+  backupBeforeMigration,
   configureBackupsDir,
   createManualBackup,
   listBackups,
   runAutomaticBackupIfNeeded
 } from '../backend/backup/backupService.js'
 import { createTempDb, createTempDir } from './helpers/tempDb.mjs'
+import { createV2DatabaseFile } from './helpers/v2Db.mjs'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -170,6 +172,32 @@ describe('backups (C4)', () => {
     const names = listBackups().map((entry) => entry.fileName)
     assert.equal(names.includes('notas.txt'), false)
     assert.equal(names.includes('otra.db'), false)
+  })
+
+  it('la copia previa a la migración no se lista ni se rota, aunque sea la más antigua (C9)', async () => {
+    const v2Path = join(tmp.dir, 'v2.db')
+    createV2DatabaseFile(v2Path)
+    const copy = await backupBeforeMigration(v2Path)
+    const longAgo = new Date(Date.now() - 1000 * DAY_MS)
+    utimesSync(copy.path, longAgo, longAgo)
+    const content = readFileSync(copy.path)
+    for (let i = 0; i < 32; i += 1) {
+      touch(`backup_2020-03-${String(i + 1).padStart(2, '0')}_1200.db`, (100 - i) * DAY_MS)
+    }
+
+    await createManualBackup()
+
+    const names = listBackups().map((entry) => entry.fileName)
+    assert.equal(names.length, BACKUP_RETENTION_COUNT)
+    assert.equal(names.includes(copy.fileName), false)
+    assert.deepEqual(readFileSync(copy.path), content)
+  })
+
+  it('la copia previa a la migración no cuenta como backup automático reciente (C9)', async () => {
+    const v2Path = join(tmp.dir, 'v2.db')
+    createV2DatabaseFile(v2Path)
+    await backupBeforeMigration(v2Path)
+    assert.equal((await runAutomaticBackupIfNeeded()).created, true)
   })
 
   it('reconoce los nombres antiguos sin segundos y los ordena del más reciente al más antiguo', () => {

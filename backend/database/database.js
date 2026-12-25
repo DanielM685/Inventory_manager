@@ -11,7 +11,7 @@ import { mkdirSync } from 'fs'
 //   Produccion: app.getPath('userData')/database/consultorio.db
 
 // Version de esquema esperada por el codigo actual (ver seccion 8.3).
-export const CURRENT_SCHEMA_VERSION = 2
+export const CURRENT_SCHEMA_VERSION = 3
 
 // Fechas almacenadas como TEXT en formato ISO-8601 UTC (YYYY-MM-DDTHH:MM:SS.SSSZ),
 // generado por SQLite con STRFTIME para no depender del reloj/formato de Node.
@@ -96,6 +96,62 @@ export const migrations = Object.freeze([
 
         CREATE INDEX idx_sale_items_sale_id ON sale_items(sale_id);
         CREATE INDEX idx_sale_items_product_id ON sale_items(product_id);
+      `)
+    }
+  },
+  {
+    // Dominio "procedures" y unidad / venta suelta en products (contrato C8). El SQL es
+    // literalmente el de PROCEDIMIENTOS_SPEC.md seccion 4. Solo añade: reconstruir sales,
+    // products o movements aqui borraria sale_items en cascada (ver seccion 6.1).
+    version: 3,
+    run: (db) => {
+      db.exec(`
+        ALTER TABLE products ADD COLUMN unit TEXT NOT NULL DEFAULT 'unidad' CHECK (length(trim(unit)) > 0);
+        ALTER TABLE products ADD COLUMN is_sellable INTEGER NOT NULL DEFAULT 1 CHECK (is_sellable IN (0, 1));
+
+        CREATE TABLE procedures (
+          id              INTEGER PRIMARY KEY AUTOINCREMENT,
+          name            TEXT NOT NULL CHECK (length(trim(name)) > 0),
+          name_key        TEXT NOT NULL CHECK (length(name_key) > 0),
+          procedure_date  TEXT NOT NULL,
+          price           INTEGER NOT NULL CHECK (price >= 0),
+          created_at      TEXT NOT NULL DEFAULT (STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+
+        CREATE TABLE procedure_items (
+          id            INTEGER PRIMARY KEY AUTOINCREMENT,
+          procedure_id  INTEGER NOT NULL REFERENCES procedures(id) ON DELETE CASCADE,
+          product_id    INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+          movement_id   INTEGER NOT NULL REFERENCES movements(id) ON DELETE RESTRICT,
+          quantity      INTEGER NOT NULL CHECK (quantity > 0),
+          unit_cost     INTEGER NOT NULL CHECK (unit_cost >= 0)
+        );
+
+        CREATE TABLE procedure_templates (
+          id               INTEGER PRIMARY KEY AUTOINCREMENT,
+          name             TEXT NOT NULL CHECK (length(trim(name)) > 0),
+          name_key         TEXT NOT NULL CHECK (length(name_key) > 0),
+          suggested_price  INTEGER CHECK (suggested_price IS NULL OR suggested_price >= 0),
+          created_at       TEXT NOT NULL DEFAULT (STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now')),
+          updated_at       TEXT NOT NULL DEFAULT (STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+
+        CREATE TABLE procedure_template_items (
+          id           INTEGER PRIMARY KEY AUTOINCREMENT,
+          template_id  INTEGER NOT NULL REFERENCES procedure_templates(id) ON DELETE CASCADE,
+          product_id   INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+          quantity     INTEGER NOT NULL CHECK (quantity > 0)
+        );
+
+        CREATE INDEX idx_procedures_date ON procedures(procedure_date);
+        CREATE INDEX idx_procedures_name_key ON procedures(name_key);
+        CREATE UNIQUE INDEX idx_procedure_items_unique_product ON procedure_items(procedure_id, product_id);
+        CREATE INDEX idx_procedure_items_product_id ON procedure_items(product_id);
+        CREATE UNIQUE INDEX idx_procedure_items_movement_id ON procedure_items(movement_id);
+        CREATE UNIQUE INDEX idx_procedure_templates_name_key ON procedure_templates(name_key);
+        CREATE UNIQUE INDEX idx_template_items_unique_product ON procedure_template_items(template_id, product_id);
+        CREATE INDEX idx_template_items_product_id ON procedure_template_items(product_id);
+        CREATE INDEX idx_sale_items_movement_id ON sale_items(movement_id);
       `)
     }
   }
