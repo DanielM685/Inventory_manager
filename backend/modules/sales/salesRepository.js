@@ -53,7 +53,7 @@ export function insertSaleItem({
 
   return getDatabase()
     .prepare(
-      `SELECT sale_items.*, products.name AS product_name
+      `SELECT sale_items.*, products.name AS product_name, products.unit AS product_unit
        FROM sale_items
        JOIN products ON products.id = sale_items.product_id
        WHERE sale_items.id = ?`
@@ -64,7 +64,7 @@ export function insertSaleItem({
 export function findItemsBySaleId(saleId) {
   return getDatabase()
     .prepare(
-      `SELECT sale_items.*, products.name AS product_name
+      `SELECT sale_items.*, products.name AS product_name, products.unit AS product_unit
        FROM sale_items
        JOIN products ON products.id = sale_items.product_id
        WHERE sale_items.sale_id = ?
@@ -82,6 +82,8 @@ export function remove(id) {
 // --- Reportes de solo lectura (ver seccion 5 de VENTAS_SPEC.md) ---
 // from/to son fechas (sale_date) en formato YYYY-MM-DD, o null para "sin limite".
 
+// missing_cost_count cuenta VENTAS (no lineas) del periodo con alguna linea
+// de unit_cost = 0 (ver C13 de ROADMAP.md y seccion 5.2 de PROCEDIMIENTOS_SPEC.md).
 export function getSummary({ from = null, to = null } = {}) {
   return getDatabase()
     .prepare(
@@ -89,7 +91,8 @@ export function getSummary({ from = null, to = null } = {}) {
          COUNT(DISTINCT sales.id) AS sales_count,
          COALESCE(SUM(sale_items.unit_price * sale_items.quantity), 0) AS revenue,
          COALESCE(SUM(sale_items.unit_cost * sale_items.quantity), 0) AS cost,
-         COALESCE(SUM((sale_items.unit_price - sale_items.unit_cost) * sale_items.quantity), 0) AS profit
+         COALESCE(SUM((sale_items.unit_price - sale_items.unit_cost) * sale_items.quantity), 0) AS profit,
+         COUNT(DISTINCT CASE WHEN sale_items.unit_cost = 0 THEN sales.id END) AS missing_cost_count
        FROM sales
        JOIN sale_items ON sale_items.sale_id = sales.id
        WHERE (@from IS NULL OR sales.sale_date >= @from)

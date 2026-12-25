@@ -150,6 +150,14 @@ export function createSale(payload) {
         throw new ValidationError('Uno de los productos de la venta no existe.')
       }
 
+      // Productos marcados como solo para procedimientos no pueden venderse sueltos
+      // (ver seccion 3.5 de PROCEDIMIENTOS_SPEC.md).
+      if (!product.is_sellable) {
+        throw new ValidationError(
+          `"${product.name}" no se vende suelto. Regístralo en un procedimiento o cambia esta opción en Productos.`
+        )
+      }
+
       const validQuantity = normalizePositiveQuantity(
         item.quantity,
         `La cantidad de "${product.name}"`
