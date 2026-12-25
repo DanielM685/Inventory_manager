@@ -63,6 +63,6 @@ Otros scripts: `npm run build`, `npm run start` (preview), `npm run build:win`.
 - `data/` (SQLite de desarrollo), `backups/` (backups de desarrollo).
 - `out/` (salida de electron-vite), `dist/` (salida de electron-builder).
 - Documentación en el repositorio: `README.md` y `MANUAL_USUARIO.md`.
-- Documentos de trabajo (en git solo mientras dura v0.2.0; después vuelven a `.gitignore`; nunca se empaquetan): `AGENTS.md` y `CLAUDE.md` (instrucciones de agentes, propias de cada persona), `PROYECT_SPEC.md`, `VENTAS_SPEC.md` y `PROCEDIMIENTOS_SPEC.md` (especificaciones, citadas en comentarios del código), `AUDIT.md`, `ROADMAP.md` (v0.2.0: contratos C8–C16 y olas), `ROADMAP_v0.1.0.md` (contratos C1–C7), `PRODUCT.md` y `DESIGN.md` (sistema de diseño de C'MINE).
+- Documentos de trabajo (locales: están en `.gitignore`, no llegan a los worktrees nuevos y nunca se empaquetan; sus versiones de v0.2.0 siguen en el historial de git): `AGENTS.md` y `CLAUDE.md` (instrucciones de agentes, propias de cada persona), `PROYECT_SPEC.md`, `VENTAS_SPEC.md` y `PROCEDIMIENTOS_SPEC.md` (especificaciones, citadas en comentarios del código), `AUDIT.md`, `ROADMAP.md` (v0.2.0: contratos C8–C16 y olas), `ROADMAP_v0.1.0.md` (contratos C1–C7), `PRODUCT.md` y `DESIGN.md` (sistema de diseño de C'MINE).
 - `.impeccable/` — datos de la herramienta de diseño Impeccable; está en `.gitignore`.
 - `.gemini/` — configuración local de agentes; está en `.gitignore` y no se sube.
