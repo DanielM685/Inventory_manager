@@ -49,7 +49,7 @@ function TemplateTable({ templates, disabled, onEdit, onDelete }) {
             const summary = formatSuppliesSummary(template.items)
             return (
               <tr key={template.id} className={TR}>
-                <td className={`${TD} whitespace-nowrap font-semibold text-ink-900`}>
+                <td className={`${TD} max-w-[260px] break-words font-semibold text-ink-900`}>
                   {template.name}
                 </td>
                 <td className={`${TD_NUMBER} whitespace-nowrap`}>

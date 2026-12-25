@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Alert from './Alert'
 import SupplyLines from './SupplyLines'
 import {
@@ -74,6 +74,7 @@ function TemplateForm({
     initialTemplate ? linesFromItems(initialTemplate.items) : []
   )
   const [formError, setFormError] = useState(null)
+  const priceInputRef = useRef(null)
 
   const nameChanged =
     isEditing && normalizeDisplayName(name) !== normalizeDisplayName(initialTemplate.name)
@@ -102,9 +103,21 @@ function TemplateForm({
       return
     }
 
+    if (priceInputRef.current?.validity?.badInput) {
+      setFormError('El precio sugerido debe ser un número entero mayor o igual que 0.')
+      return
+    }
+
     const parsedPrice = parseSuggestedPrice(suggestedPrice)
     if (parsedPrice.error) {
       setFormError(parsedPrice.error)
+      return
+    }
+
+    const quantityInputs = event.currentTarget.querySelectorAll('input[id$="-quantity"]')
+    const hasBadQuantity = Array.from(quantityInputs).some((input) => input.validity?.badInput)
+    if (hasBadQuantity) {
+      setFormError('La cantidad de cada insumo debe ser un número entero mayor que 0.')
       return
     }
 
@@ -167,6 +180,7 @@ function TemplateForm({
           <label htmlFor="template-suggested-price" className={LABEL}>
             Precio sugerido (opcional)
             <input
+              ref={priceInputRef}
               id="template-suggested-price"
               type="number"
               min="0"
