@@ -3,10 +3,10 @@ import * as reportsService from '../services/reportsService'
 import * as proceduresService from '../services/proceduresService'
 import * as salesService from '../services/salesService'
 
+export const REPORT_TABLE_LIMIT = 100
+
 // Hook para la vista de Reportes combinados (PROCEDIMIENTOS_SPEC.md 8.5, contratos C7, C11, C13 y C15).
 // from/to vacios = sin limite de fecha.
-const REPORT_TABLE_LIMIT = 100
-
 export function useReports() {
   const [from, setFromState] = useState('')
   const [to, setToState] = useState('')

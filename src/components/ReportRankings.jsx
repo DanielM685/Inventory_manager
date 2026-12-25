@@ -1,5 +1,6 @@
 import { EMPTY, HINT, SELECT, TABLE, TABLE_SCROLL, TD_NUMBER, TH, TH_NUMBER, TR } from './styles'
 import { formatMoney, formatNumber, formatPercent, formatQuantity } from '../utils/format'
+import { REPORT_TABLE_LIMIT } from '../hooks/useReports'
 
 const PROCEDURE_METRIC_LABELS = {
   count: 'veces',
@@ -21,8 +22,7 @@ const PRODUCT_METRIC_LABELS = {
   margin: 'margen'
 }
 
-const TABLE_LIMIT = 100
-const LIMITED_ROWS_TEXT = 'Se muestran los primeros 100'
+const LIMITED_ROWS_TEXT = `Se muestran los primeros ${REPORT_TABLE_LIMIT}`
 
 function safeMoney(value) {
   if (value === null || value === undefined) return '—'
@@ -131,7 +131,7 @@ function ReportRankings({
             </table>
           </div>
         )}
-        {topProcedures.length >= TABLE_LIMIT && (
+        {topProcedures.length >= REPORT_TABLE_LIMIT && (
           <p className={`mt-2 ${HINT}`}>{LIMITED_ROWS_TEXT}</p>
         )}
       </section>
@@ -202,7 +202,9 @@ function ReportRankings({
             </table>
           </div>
         )}
-        {supplyUsage.length >= TABLE_LIMIT && <p className={`mt-2 ${HINT}`}>{LIMITED_ROWS_TEXT}</p>}
+        {supplyUsage.length >= REPORT_TABLE_LIMIT && (
+          <p className={`mt-2 ${HINT}`}>{LIMITED_ROWS_TEXT}</p>
+        )}
       </section>
 
       {/* 7. Productos vendidos */}
@@ -276,7 +278,9 @@ function ReportRankings({
             </table>
           </div>
         )}
-        {topProducts.length >= TABLE_LIMIT && <p className={`mt-2 ${HINT}`}>{LIMITED_ROWS_TEXT}</p>}
+        {topProducts.length >= REPORT_TABLE_LIMIT && (
+          <p className={`mt-2 ${HINT}`}>{LIMITED_ROWS_TEXT}</p>
+        )}
       </section>
     </div>
   )
