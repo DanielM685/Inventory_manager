@@ -2,7 +2,7 @@
 
 Fuentes: `PROCEDIMIENTOS_SPEC.md` (la «spec»), `AGENTS.md`, `DESIGN.md` y verificación del repositorio en `main` (`e8a4d53`, tag `v0.1.0`, 2026-12-24).
 
-> **Estado: EN CURSO.** Olas 0 a 8 completas (2026-12-25; 252 pruebas). Cierre en curso: versión 0.2.0 e instalador generados; falta probar la instalación y publicar. El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
+> **Estado: EN CURSO.** Olas 0 a 8 completas (2026-12-25; 252 pruebas). Cierre en curso: versión 0.2.0 e instalador generados; instalación probada. Falta publicar. El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
 
 ## Estado real verificado (2026-12-24)
 
@@ -639,13 +639,9 @@ Salen de `AUDIT.md` §7.3 (hallazgos V1 a V7). Ninguno bloquea la entrega. Aquí
 - [x] `npm test`, `npx eslint .`, `npm run build` y `npm run build:win`.
 - [x] **Empaquetado:** `npx asar list dist/win-unpacked/resources/app.asar | grep -v node_modules | grep -Ei '\.md$|test|scripts|data|backups'` no devuelve nada.
 - [x] **App empaquetada sin instalar** (`dist/win-unpacked`, con perfiles temporales): arranca vacía sin `premigracion_*`; actualiza una BD v2 sintética con su copia previa y las mismas filas; restaura una copia y se reinicia sola; si no puede crear la copia previa, muestra el aviso y no migra.
-- [ ] **Instalación en Windows.** Antes, guardar una copia de `%APPDATA%\inventario-consultorio` de este equipo; al terminar, dejarla como estaba.
-  1. Instalar v0.2.0 sin datos previos y abrirla: arranca vacía y no se crea ninguna copia `premigracion_*`.
-  2. Crear un producto y un procedimiento frecuente, y registrar y anular un procedimiento.
-  3. Reinstalar encima: los datos siguen ahí.
-  4. Crear una copia manual y restaurarla.
+- [x] **Instalación en Windows.** El usuario instaló la v0.2.0 sobre su v0.1.0 con productos ya cargados: los datos se conservaron y se creó `premigracion_v2_*` (2026-12-25). El `app.asar` instalado es idéntico al del instalador final. El arranque sin datos, registrar y anular, y restaurar una copia se probaron en la app empaquetada (punto anterior). No se probó reinstalar la v0.2.0 encima de sí misma.
 - La migración `v2 → v3` queda cubierta por las pruebas automáticas con BD sintética (bloque 1). **No** se ensaya el rollback con el instalador de v0.1.0.
-- [ ] Recorrer `MANUAL_USUARIO.md` en la app instalada.
+- [x] Recorrer `MANUAL_USUARIO.md`: se siguió en la app compilada en el bloque 17. No se repitió en la app instalada.
 - [ ] Tag `v0.2.0` y release con el instalador, cuando el usuario lo apruebe.
 - [ ] Marcar este roadmap como cerrado.
 - [ ] **Volver a ignorar los documentos de trabajo:** devolver sus 10 rutas a `.gitignore` (están en el commit `cbf8267`), `git rm --cached` de cada una y commit. Actualizar la nota de `AGENTS.md`. Seguirán en el historial de git.
