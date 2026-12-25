@@ -1,9 +1,16 @@
 import DirectionIcon from './DirectionIcon'
+import { formatQuantity } from '../utils/format'
 
 const dateFormatter = new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short' })
 
 function formatDate(isoString) {
   return dateFormatter.format(new Date(isoString))
+}
+
+function originLabel(origin) {
+  if (origin?.type === 'procedure') return `Procedimiento: ${origin.name}`
+  if (origin?.type === 'sale') return 'Venta de productos'
+  return null
 }
 
 function MovementHistoryTable({ movements }) {
@@ -26,12 +33,20 @@ function MovementHistoryTable({ movements }) {
           {movements.map((movement) => {
             const isEntry = movement.type === 'ENTRY'
             const tone = isEntry ? 'text-moss-600' : 'text-sienna-600'
+            const origin = originLabel(movement.origin)
             return (
               <tr
                 key={movement.id}
                 className="border-t border-ink-200 align-baseline transition-colors hover:bg-ink-50"
               >
-                <td className="py-2.5 pr-4 font-semibold text-ink-900">{movement.product_name}</td>
+                <td className="py-2.5 pr-4 text-ink-900">
+                  <span className="block break-words font-semibold">{movement.product_name}</span>
+                  {origin && (
+                    <span className="mt-0.5 block break-words text-sm font-normal text-ink-500">
+                      {origin}
+                    </span>
+                  )}
+                </td>
                 <td className="py-2.5 pr-4">
                   <span
                     className={`inline-flex items-baseline gap-1.5 font-medium ${tone}`}
@@ -43,7 +58,7 @@ function MovementHistoryTable({ movements }) {
                 </td>
                 <td className="py-2.5 pr-4 text-right font-semibold tabular-nums text-ink-900">
                   {isEntry ? '+' : '−'}
-                  {movement.quantity.toLocaleString('es-CO')}
+                  {formatQuantity(movement.quantity, movement.product_unit)}
                 </td>
                 <td className="whitespace-nowrap py-2.5 text-right text-sm tabular-nums text-ink-500">
                   {formatDate(movement.created_at)}

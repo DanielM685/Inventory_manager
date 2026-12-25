@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as dashboardService from '../services/dashboardService'
-import * as salesService from '../services/salesService'
+import * as reportsService from '../services/reportsService'
 import { todayIso } from '../utils/date'
 
 const emptySummary = {
@@ -24,26 +24,28 @@ export function useDashboard() {
       dashboardService.getSummary(),
       dashboardService.getLowStockProducts(),
       dashboardService.getRecentMovements(),
-      salesService.getSummary({ from: today, to: today }),
-      salesService.getSummary({})
-    ]).then(([summaryResult, lowStockResult, recentResult, todaySalesResult, totalSalesResult]) => {
-      const firstError =
-        (!summaryResult.success && summaryResult.message) ||
-        (!todaySalesResult.success && todaySalesResult.message) ||
-        (!totalSalesResult.success && totalSalesResult.message) ||
-        (!lowStockResult.success && lowStockResult.message) ||
-        (!recentResult.success && recentResult.message) ||
-        null
+      reportsService.getSummary({ from: today, to: today }),
+      reportsService.getSummary({})
+    ]).then(
+      ([summaryResult, lowStockResult, recentResult, todayReportResult, totalReportResult]) => {
+        const firstError =
+          (!summaryResult.success && summaryResult.message) ||
+          (!todayReportResult.success && todayReportResult.message) ||
+          (!totalReportResult.success && totalReportResult.message) ||
+          (!lowStockResult.success && lowStockResult.message) ||
+          (!recentResult.success && recentResult.message) ||
+          null
 
-      return {
-        summaryResult,
-        lowStockResult,
-        recentResult,
-        todaySalesResult,
-        totalSalesResult,
-        firstError
+        return {
+          summaryResult,
+          lowStockResult,
+          recentResult,
+          todayReportResult,
+          totalReportResult,
+          firstError
+        }
       }
-    })
+    )
   }, [])
 
   const applyResult = useCallback((result) => {
@@ -51,16 +53,16 @@ export function useDashboard() {
       summaryResult,
       lowStockResult,
       recentResult,
-      todaySalesResult,
-      totalSalesResult,
+      todayReportResult,
+      totalReportResult,
       firstError
     } = result
 
-    if (summaryResult.success && todaySalesResult.success && totalSalesResult.success) {
+    if (summaryResult.success && todayReportResult.success && totalReportResult.success) {
       setSummary({
         ...summaryResult.data,
-        todayRevenue: todaySalesResult.data.revenue,
-        totalProfit: totalSalesResult.data.profit
+        todayRevenue: todayReportResult.data.total.revenue,
+        totalProfit: totalReportResult.data.total.profit
       })
     }
 
