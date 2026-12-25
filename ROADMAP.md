@@ -2,7 +2,7 @@
 
 Fuentes: `PROCEDIMIENTOS_SPEC.md` (la «spec»), `AGENTS.md`, `DESIGN.md` y verificación del repositorio en `main` (`e8a4d53`, tag `v0.1.0`, 2026-12-24).
 
-> **Estado: EN CURSO.** Olas 0 a 4 completas (2026-12-24; 241 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
+> **Estado: EN CURSO.** Olas 0 a 5 completas (2026-12-24; 241 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
 
 ## Estado real verificado (2026-12-24)
 
@@ -451,7 +451,7 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
 
 ## Ola 5 — Vistas de «Procedimientos y ventas» (en paralelo)
 
-### [ ] 12. Registrar y consultar procedimientos
+### [x] 12. Registrar y consultar procedimientos
 
 - **Worktree:** `inv-ui-procedures` · rama `feat/ui-procedures`
 - **Archivos:**
@@ -460,7 +460,7 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
 - **Agente:** Antigravity · Neon · medio. Es la pantalla principal de la versión.
 - **Usa:** C11, C12, C15 y C16.
 - **Tareas:**
-  - [ ] Formulario e historial según la spec §8.2.
+  - [x] Formulario e historial según la spec §8.2.
 - **Verificación:** prueba manual:
   - Escribir «suero  TERAPIA» reconoce el frecuente y carga sus insumos. Si ya se editaron, no se sobrescriben y aparece «Cargar insumos habituales».
   - Registrar con insumos ajustados descuenta esas cantidades y no cambia el frecuente.
@@ -471,7 +471,7 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
   - Con «Guardar como procedimiento frecuente», aparece después en las sugerencias.
   - El precio sugerido rellena «Precio cobrado» y se puede cambiar. Cambiarlo después en el frecuente no altera los procedimientos registrados.
 
-### [ ] 13. Procedimientos frecuentes
+### [x] 13. Procedimientos frecuentes
 
 - **Worktree:** `inv-ui-templates` · rama `feat/ui-templates`
 - **Archivos:**
@@ -480,14 +480,14 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
 - **Agente:** Antigravity · Helio · medio.
 - **Usa:** C12 y C16, sin modificar `useProcedureTemplates`.
 - **Tareas:**
-  - [ ] Lista, formulario y eliminación según la spec §8.4.
+  - [x] Lista, formulario y eliminación según la spec §8.4.
 - **Verificación:** prueba manual:
   - Crear, editar y eliminar funciona. Editar A y después B muestra los datos de B.
   - Un nombre que solo cambia en mayúsculas, tildes o espacios muestra el error de duplicado.
   - El precio vacío se muestra como «—» y `0` como `$0`.
   - Al editar el nombre se ve el aviso «El nombre también cambiará en los procedimientos ya registrados.», y al guardar cambia en el historial.
 
-### [ ] 14. Reportes
+### [x] 14. Reportes
 
 - **Worktree:** `inv-ui-reports` · rama `feat/ui-reports`
 - **Archivos:**
@@ -496,7 +496,7 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
 - **Agente:** Antigravity · Helio · medio. Presenta las cifras que la doctora usa para decidir.
 - **Usa:** C11, C13 y C15.
 - **Tareas:**
-  - [ ] Vista según la spec §8.5. Ante un error, no mostrar cifras del rango anterior.
+  - [x] Vista según la spec §8.5. Ante un error, no mostrar cifras del rango anterior.
 - **Verificación:** prueba manual con datos de prueba:
   - 30 procedimientos, 3 cortesías, 60 ventas y 5 procedimientos con costo faltante.
   - Procedimientos + Ventas = Total en cada columna del desglose.
@@ -504,14 +504,14 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
   - `Desde` posterior a `Hasta` muestra el error.
   - `grep -rn "useSalesReports\|SalesReports" src` no devuelve nada.
 
-### [ ] 15. Venta de productos
+### [x] 15. Venta de productos
 
 - **Worktree:** `inv-ui-direct-sales` · rama `feat/ui-direct-sales`
 - **Archivos:** `src/pages/sales/DirectSalesView.jsx`, `src/components/SaleForm.jsx`, `src/components/SalesHistoryTable.jsx`, `src/hooks/useSales.js`.
 - **Agente:** OpenCode.
 - **Usa:** C10 y C16.
 - **Tareas:**
-  - [ ] Cambios de la spec §8.3.
+  - [x] Cambios de la spec §8.3.
 - **Verificación:** prueba manual: los insumos de `seed:dev` no aparecen en la lista. Una línea a $0 avisa y se puede guardar. Sin productos vendibles, se explica cómo marcarlos. Anular funciona.
 
 **Al cerrar la Ola 5 (carpeta principal):** `npm test`, `npx eslint .` y `npm run build`. Recorrer las cuatro vistas y comprobar que Dashboard, Reportes y los historiales dan los mismos totales. Repetir la revisión visual de la cabecera a 1000px y a 1140px o más (bloque 8).
