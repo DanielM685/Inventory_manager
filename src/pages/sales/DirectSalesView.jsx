@@ -35,10 +35,13 @@ function DirectSalesView() {
     loadSaleItems
   } = useSales()
   const [cancelingSale, setCancelingSale] = useState(null)
+  const sellableProducts = products.filter((product) => product.is_sellable === 1)
 
   async function handleCreateSale(payload) {
     const success = await createSale(payload)
-    if (success) await refreshProducts()
+    // Refresca el stock tanto si la venta se guardo como si fallo; el formulario
+    // sigue montado mientras haya productos, asi que no se pierde lo escrito.
+    await refreshProducts()
     return success
   }
 
@@ -55,17 +58,24 @@ function DirectSalesView() {
       {error && <Alert type="error">{error}</Alert>}
       {successMessage && <Alert type="success">{successMessage}</Alert>}
 
-      {productsError ? (
-        <Alert type="error">{productsError}</Alert>
-      ) : productsLoading && products.length === 0 ? (
-        <ListSkeleton rows={4} label="Cargando productos..." />
-      ) : products.length === 0 ? (
+      {productsError && <Alert type="error">{productsError}</Alert>}
+
+      {products.length === 0 ? (
+        productsError ? null : productsLoading ? (
+          <ListSkeleton rows={4} label="Cargando productos..." />
+        ) : (
+          <p className={`${PANEL} ${EMPTY}`}>
+            No hay productos registrados todavía. Crea uno en la pestaña &quot;Productos&quot; antes
+            de registrar ventas.
+          </p>
+        )
+      ) : sellableProducts.length === 0 ? (
         <p className={`${PANEL} ${EMPTY}`}>
-          No hay productos registrados todavía. Crea uno en la pestaña &quot;Productos&quot; antes
-          de registrar ventas.
+          Ningún producto se vende suelto todavía. Para ofrecer uno aquí, marca «También se vende
+          suelto» en la pestaña &quot;Productos&quot;.
         </p>
       ) : (
-        <SaleForm products={products} submitting={submitting} onSubmit={handleCreateSale} />
+        <SaleForm products={sellableProducts} submitting={submitting} onSubmit={handleCreateSale} />
       )}
 
       <section aria-labelledby="historial-ventas">

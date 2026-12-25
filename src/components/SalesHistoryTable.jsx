@@ -12,7 +12,7 @@ import {
   TH_NUMBER,
   TR
 } from './styles'
-import { formatIsoDate, formatMoney, formatNumber } from '../utils/format'
+import { formatIsoDate, formatMoney, formatNumber, formatQuantity } from '../utils/format'
 
 function SaleDetail({ items, loading }) {
   if (loading) {
@@ -37,7 +37,7 @@ function SaleDetail({ items, loading }) {
         {items.map((item) => (
           <tr key={item.id} className="border-t border-ink-300 align-baseline">
             <td className={TD}>{item.product_name}</td>
-            <td className={TD_NUMBER}>{formatNumber(item.quantity)}</td>
+            <td className={TD_NUMBER}>{formatQuantity(item.quantity, item.product_unit)}</td>
             <td className={TD_NUMBER}>{formatMoney(item.unit_price)}</td>
             <td className={`${TD_NUMBER} font-semibold text-ink-900`}>
               {formatMoney(item.unit_price * item.quantity)}
