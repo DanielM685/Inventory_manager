@@ -4,7 +4,11 @@ import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { registerIpcHandlers } from './ipc/index.js'
 import { initDatabase } from '../backend/database/database.js'
-import { configureBackupsDir, runAutomaticBackupIfNeeded } from '../backend/backup/backupService.js'
+import {
+  backupBeforeMigration,
+  configureBackupsDir,
+  runAutomaticBackupIfNeeded
+} from '../backend/backup/backupService.js'
 // `?asset` (electron-vite) resuelve la ruta correcta en desarrollo y empaquetado
 // (resources/** va en asarUnpack).
 import icon from '../resources/icon.png?asset'
@@ -130,7 +134,7 @@ if (!app.requestSingleInstanceLock()) {
     focusMainWindow()
   })
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     electronApp.setAppUserModelId('com.consultorio.inventario')
 
     app.on('browser-window-created', (_, window) => {
@@ -138,6 +142,29 @@ if (!app.requestSingleInstanceLock()) {
     })
 
     const { databasePath, backupsDir } = resolveDataPaths()
+
+    // Orden del contrato C9: carpeta de backups, copia previa y solo entonces
+    // initDatabase(), que migra. Sin copia previa no se migra.
+    try {
+      configureBackupsDir(backupsDir)
+      const result = await backupBeforeMigration(databasePath)
+      if (result.created) {
+        console.log('[backup] Copia previa a la migracion creada:', result.fileName)
+      }
+    } catch (error) {
+      console.error('[backup] Error al crear la copia previa a la migracion:', error)
+      dialog.showErrorBox(
+        'No se pudo preparar la actualización',
+        'No se pudo crear la copia de seguridad previa a la actualización, así que la ' +
+          'aplicación se cerrará. Tus datos no se modificaron.\n\n' +
+          'Revisa que haya espacio libre en el disco y vuelve a abrir la aplicación. ' +
+          'Si el problema continúa, pide ayuda técnica.\n\n' +
+          `Archivo: ${databasePath}\n\n` +
+          `Detalle: ${error?.message ?? error}`
+      )
+      app.quit()
+      return
+    }
 
     try {
       initDatabase(databasePath)
@@ -156,7 +183,6 @@ if (!app.requestSingleInstanceLock()) {
       return
     }
 
-    configureBackupsDir(backupsDir)
     registerIpcHandlers()
 
     // Sin await a proposito: no debe bloquear la apertura de la ventana.

@@ -35,6 +35,10 @@ const BACKUP_FILE_EXTENSION = '.db'
 // la lectura, el listado y la rotacion (que borra) solo tocan nombres que casen exacto.
 const BACKUP_FILE_PATTERN = /^backup_\d{4}-\d{2}-\d{2}_\d{4}(\d{2})?(-\d+)?\.db$/
 export const BACKUP_RETENTION_COUNT = 30
+// Copia previa a una migracion (contrato C9). A proposito NO casa con BACKUP_FILE_PATTERN:
+// asi no se lista y ninguna rotacion la borra. Se recupera con "Restaurar desde archivo".
+const PRE_MIGRATION_FILE_PREFIX = 'premigracion_v'
+const DAMAGED_DATABASE_MESSAGE = 'El archivo de la base de datos está dañado o no es válido.'
 const AUTOMATIC_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000 // "maximo uno por dia"
 
 // La carpeta la decide electron/main.js (contrato C1 de ROADMAP.md): userData/backups
@@ -73,8 +77,8 @@ function formatTimestampForFileName(date) {
 // que falla si ya existe: asi dos backups del mismo segundo nunca eligen el mismo
 // nombre aunque la copia (db.backup) termine despues de un await. Si el nombre ya
 // existe se añade el sufijo -2, -3... para no sobrescribir nada.
-function reserveUniqueBackupFile(backupsDir, date) {
-  const base = `${BACKUP_FILE_PREFIX}${formatTimestampForFileName(date)}`
+function reserveUniqueBackupFile(backupsDir, date, prefix = BACKUP_FILE_PREFIX) {
+  const base = `${prefix}${formatTimestampForFileName(date)}`
   for (let counter = 1; ; counter += 1) {
     const suffix = counter === 1 ? '' : `-${counter}`
     const fileName = `${base}${suffix}${BACKUP_FILE_EXTENSION}`
@@ -92,9 +96,10 @@ function reserveUniqueBackupFile(backupsDir, date) {
 }
 
 // Cola unica (una promesa encadenada) para todas las operaciones que copian o
-// reemplazan la BD: createManualBackup, el backup automatico, exportDatabaseCopy y la
-// restauracion. Cada una espera a que termine la anterior, de modo que una
-// restauracion nunca cierra la BD con un db.backup en curso. Un fallo no corta la cola.
+// reemplazan la BD: createManualBackup, el backup automatico, la copia previa a la
+// migracion, exportDatabaseCopy y la restauracion. Cada una espera a que termine la
+// anterior, de modo que una restauracion nunca cierra la BD con un db.backup en curso.
+// Un fallo no corta la cola.
 let operationQueue = Promise.resolve()
 
 function enqueue(task) {
@@ -211,6 +216,76 @@ export async function runAutomaticBackupIfNeeded() {
     const result = await createBackupInQueue()
     return { created: true, ...result }
   })
+}
+
+// Copia previa a la migracion (contrato C9). electron/main.js la espera ANTES de
+// initDatabase(): si lanza un error, no se migra. Abre la BD en solo lectura, asi que
+// nunca modifica sus datos, y db.backup() incluye lo que siga pendiente en el -wal.
+//
+// Solo copia si la BD tiene una version anterior a la actual. Sin archivo, vacia
+// (version 0), al dia o de una version futura (la rechaza initDatabase) no hace nada,
+// y en esos casos tampoco necesita que la carpeta de backups sea utilizable.
+export async function backupBeforeMigration(databasePath) {
+  return enqueue(async () => {
+    // Con throwIfNoEntry solo se ignora "no existe"; un error de acceso si se lanza.
+    if (!statSync(databasePath, { throwIfNoEntry: false })) {
+      return { created: false }
+    }
+
+    let source
+    try {
+      source = new Database(databasePath, { readonly: true, fileMustExist: true })
+      const fromVersion = source.pragma('user_version', { simple: true })
+      if (fromVersion < 1 || fromVersion >= CURRENT_SCHEMA_VERSION) {
+        return { created: false }
+      }
+
+      const { fileName, filePath } = reserveUniqueBackupFile(
+        resolveBackupsDir(),
+        new Date(),
+        `${PRE_MIGRATION_FILE_PREFIX}${fromVersion}_`
+      )
+      try {
+        await source.backup(filePath)
+        verifyPreMigrationCopy(filePath, fromVersion)
+        // Leer una copia en modo WAL deja un -wal vacio y un -shm: el .db basta por si solo.
+        removeSidecars(filePath)
+      } catch (error) {
+        removeFileAndSidecars(filePath)
+        throw error
+      }
+
+      return { created: true, fileName, path: filePath, fromVersion }
+    } catch (error) {
+      // Incluye los codigos extendidos, como SQLITE_CORRUPT_INDEX.
+      if (/^SQLITE_(NOTADB|CORRUPT)/.test(error.code)) {
+        throw new Error(`${DAMAGED_DATABASE_MESSAGE} (${error.message})`, { cause: error })
+      }
+      throw error
+    } finally {
+      source?.close()
+    }
+  })
+}
+
+function verifyPreMigrationCopy(copyPath, expectedVersion) {
+  const copy = new Database(copyPath, { readonly: true, fileMustExist: true })
+  try {
+    const integrity = copy.pragma('integrity_check')
+    if (integrity.length !== 1 || integrity[0].integrity_check !== 'ok') {
+      throw new Error(
+        `${DAMAGED_DATABASE_MESSAGE} (integrity_check: ${integrity[0]?.integrity_check})`
+      )
+    }
+    const version = copy.pragma('user_version', { simple: true })
+    if (version !== expectedVersion) {
+      throw new Error(
+        `La copia previa quedó en la versión ${version} y se esperaba la ${expectedVersion}.`
+      )
+    }
+  } finally {
+    copy.close()
+  }
 }
 
 // ---------------------------------------------------------------------------

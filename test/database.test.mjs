@@ -38,7 +38,18 @@ function sha256(filePath) {
   return createHash('sha256').update(readFileSync(filePath)).digest('hex')
 }
 
-const V2_TABLES = ['movements', 'products', 'sale_items', 'sales', 'users']
+const CURRENT_TABLES = [
+  'movements',
+  'procedure_items',
+  'procedure_template_items',
+  'procedure_templates',
+  'procedures',
+  'products',
+  'sale_items',
+  'sales',
+  'users'
+]
+const FUTURE_VERSION = 99
 
 describe('initDatabase: BD desde cero', () => {
   let tmp
@@ -51,12 +62,13 @@ describe('initDatabase: BD desde cero', () => {
     tmp.cleanup()
   })
 
-  it('crea el esquema completo y llega a la version actual (v2)', () => {
-    assert.equal(CURRENT_SCHEMA_VERSION, 2)
+  it('crea el esquema completo y llega a la version actual (v3)', () => {
+    assert.equal(CURRENT_SCHEMA_VERSION, 3)
     assert.equal(userVersion(tmp.db), CURRENT_SCHEMA_VERSION)
-    assert.deepEqual(tableNames(tmp.db), V2_TABLES)
-    assert.ok(columnNames(tmp.db, 'products').includes('cost_price'))
-    assert.ok(columnNames(tmp.db, 'products').includes('sale_price'))
+    assert.deepEqual(tableNames(tmp.db), CURRENT_TABLES)
+    for (const column of ['cost_price', 'sale_price', 'unit', 'is_sellable']) {
+      assert.ok(columnNames(tmp.db, 'products').includes(column), column)
+    }
   })
 
   it('activa WAL y claves foraneas', () => {
@@ -74,7 +86,7 @@ describe('initDatabase: BD desde cero', () => {
   it('volver a migrar una BD al dia no cambia nada', () => {
     runMigrations(tmp.db)
     assert.equal(userVersion(tmp.db), CURRENT_SCHEMA_VERSION)
-    assert.deepEqual(tableNames(tmp.db), V2_TABLES)
+    assert.deepEqual(tableNames(tmp.db), CURRENT_TABLES)
   })
 })
 
@@ -114,7 +126,7 @@ describe('Migraciones', () => {
     tmp.cleanup()
   })
 
-  it('migra de v1 a v2 conservando los datos', () => {
+  it('migra de v1 a la version actual conservando los datos', () => {
     const raw = new Database(filePath)
     runMigrations(raw, [migrations[0]])
     assert.equal(userVersion(raw), 1)
@@ -127,14 +139,16 @@ describe('Migraciones', () => {
 
     const db = initDatabase(filePath)
 
-    assert.equal(userVersion(db), 2)
-    assert.deepEqual(tableNames(db), V2_TABLES)
+    assert.equal(userVersion(db), CURRENT_SCHEMA_VERSION)
+    assert.deepEqual(tableNames(db), CURRENT_TABLES)
     const product = db.prepare('SELECT * FROM products WHERE id = 1').get()
     assert.equal(product.name, 'Guantes')
     assert.equal(product.quantity, 5)
     assert.equal(product.minimum_quantity, 2)
     assert.equal(product.cost_price, 0)
     assert.equal(product.sale_price, 0)
+    assert.equal(product.unit, 'unidad')
+    assert.equal(product.is_sellable, 1)
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM movements').get().n, 1)
   })
 
@@ -158,8 +172,8 @@ describe('Migraciones', () => {
 
     // Con la migracion correcta, la BD termina de migrar.
     runMigrations(raw)
-    assert.equal(userVersion(raw), 2)
-    assert.deepEqual(tableNames(raw), V2_TABLES)
+    assert.equal(userVersion(raw), CURRENT_SCHEMA_VERSION)
+    assert.deepEqual(tableNames(raw), CURRENT_TABLES)
     raw.close()
   })
 
@@ -194,7 +208,7 @@ describe('Migraciones', () => {
   it('rechaza una BD con una version de esquema futura y no la deja abierta', () => {
     const raw = new Database(filePath)
     raw.exec('CREATE TABLE futura (id INTEGER PRIMARY KEY)')
-    raw.pragma(`user_version = ${CURRENT_SCHEMA_VERSION + 97}`)
+    raw.pragma(`user_version = ${FUTURE_VERSION}`)
     assert.throws(() => runMigrations(raw), /mas nueva/)
     raw.close()
 
@@ -202,7 +216,7 @@ describe('Migraciones', () => {
     assert.throws(() => getDatabase(), /no esta inicializada/)
 
     const check = new Database(filePath, { readonly: true })
-    assert.equal(userVersion(check), 99)
+    assert.equal(userVersion(check), FUTURE_VERSION)
     assert.deepEqual(tableNames(check), ['futura'])
     check.close()
   })

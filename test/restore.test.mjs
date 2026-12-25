@@ -14,6 +14,7 @@ import {
   runMigrations
 } from '../backend/database/database.js'
 import {
+  backupBeforeMigration,
   configureBackupsDir,
   createManualBackup,
   exportDatabaseCopy,
@@ -23,6 +24,7 @@ import {
   restoreFromExternalFile
 } from '../backend/backup/backupService.js'
 import { createTempDb, createTempDir } from './helpers/tempDb.mjs'
+import { createV2DatabaseFile, openNewV2Database, readV2Rows } from './helpers/v2Db.mjs'
 
 const isValidationError = { name: 'ValidationError' }
 
@@ -148,6 +150,19 @@ describe('restauración y exportación (C5)', () => {
     assertNoTempFilesInDbDir()
   })
 
+  it('rechaza user_version = 4 (la siguiente a la actual)', async () => {
+    insertProduct(getDatabase(), 'Guantes')
+    const fileName = 'backup_2020-01-01_120000.db'
+    buildDatabaseFile(join(backupsDir, fileName), { userVersion: 4 })
+
+    await assert.rejects(() => restoreBackup(fileName), {
+      name: 'ValidationError',
+      message: /versión más nueva/
+    })
+    assert.deepEqual(productNames(getDatabase()), ['Guantes'])
+    assertNoTempFilesInDbDir()
+  })
+
   it('rechaza user_version = 0 (BD vacía o ajena)', async () => {
     const fileName = 'backup_2020-01-01_120000.db'
     writeFileSync(join(backupsDir, fileName), '')
@@ -175,7 +190,7 @@ describe('restauración y exportación (C5)', () => {
     assert.equal(result.restored, true)
     assert.equal(existsSync(sourcePath), true)
 
-    // La copia ya se migro durante la validacion: el archivo restaurado esta en v2.
+    // La copia ya se migro durante la validacion: el archivo restaurado esta en la version actual.
     const restored = new Database(tmp.filePath, { readonly: true, fileMustExist: true })
     try {
       assert.equal(restored.pragma('user_version', { simple: true }), CURRENT_SCHEMA_VERSION)
@@ -194,10 +209,40 @@ describe('restauración y exportación (C5)', () => {
     assert.equal(columns.includes('sale_price'), true)
   })
 
+  it('restaura un backup v2 y queda en v3, sin cambiar el archivo de origen', async () => {
+    const fileName = 'backup_2020-01-01_120000.db'
+    const sourcePath = join(backupsDir, fileName)
+    const source = openNewV2Database(sourcePath)
+    const rows = readV2Rows(source)
+    source.close()
+    const original = readFileSync(sourcePath)
+
+    assert.equal((await restoreBackup(fileName)).restored, true)
+
+    assert.deepEqual(readFileSync(sourcePath), original)
+    const db = initDatabase(tmp.filePath)
+    assert.equal(db.pragma('user_version', { simple: true }), 3)
+    assert.deepEqual(readV2Rows(db), rows)
+  })
+
+  it('una copia premigracion_v2 se recupera con «Restaurar desde archivo…», no por nombre', async () => {
+    const v2Path = join(outsideTmp.dir, 'consultorio-v2.db')
+    createV2DatabaseFile(v2Path)
+    const copy = await backupBeforeMigration(v2Path)
+    const original = readFileSync(copy.path)
+
+    await assert.rejects(() => restoreBackup(copy.fileName), isValidationError)
+    assert.equal((await restoreFromExternalFile(copy.path)).restored, true)
+
+    assert.deepEqual(readFileSync(copy.path), original)
+    assert.equal(productNames(initDatabase(tmp.filePath)).length, 5)
+  })
+
   // N1: archivos que pasan integrity_check y tienen los nombres de tabla esperados,
   // pero que harian fallar el arranque o la app. Se rechazan sin tocar la BD en uso.
   describe('validación de esquema y datos (N1)', () => {
     const v1Only = migrations.filter((migration) => migration.version === 1)
+    const upToV2 = migrations.filter((migration) => migration.version <= 2)
 
     async function assertRejectedAndIntact(sourcePath, message) {
       insertProduct(getDatabase(), 'Guantes')
@@ -237,6 +282,7 @@ describe('restauración y exportación (C5)', () => {
     it('rechaza una v2 sin la columna products.sale_price', async () => {
       const sourcePath = join(outsideTmp.dir, 'v2-sin-sale-price.db')
       buildDatabaseFile(sourcePath, {
+        list: upToV2,
         setup: (db) => db.exec('ALTER TABLE products DROP COLUMN sale_price')
       })
       await assertRejectedAndIntact(sourcePath, /no es una base de datos válida/)
@@ -245,7 +291,25 @@ describe('restauración y exportación (C5)', () => {
     it('rechaza una v2 con una tabla de columnas distintas', async () => {
       const sourcePath = join(outsideTmp.dir, 'v2-sales-ajena.db')
       buildDatabaseFile(sourcePath, {
+        list: upToV2,
         setup: (db) => db.exec('ALTER TABLE sales ADD COLUMN notas TEXT')
+      })
+      await assertRejectedAndIntact(sourcePath, /no es una base de datos válida/)
+    })
+
+    it('rechaza una v2 que ya tiene products.unit', async () => {
+      const sourcePath = join(outsideTmp.dir, 'v2-con-unit.db')
+      buildDatabaseFile(sourcePath, {
+        list: upToV2,
+        setup: (db) => db.exec('ALTER TABLE products ADD COLUMN unit TEXT')
+      })
+      await assertRejectedAndIntact(sourcePath, /no es una base de datos válida/)
+    })
+
+    it('rechaza una v3 sin la columna procedures.price', async () => {
+      const sourcePath = join(outsideTmp.dir, 'v3-sin-price.db')
+      buildDatabaseFile(sourcePath, {
+        setup: (db) => db.exec('ALTER TABLE procedures RENAME COLUMN price TO precio')
       })
       await assertRejectedAndIntact(sourcePath, /no es una base de datos válida/)
     })
@@ -253,6 +317,7 @@ describe('restauración y exportación (C5)', () => {
     it('rechaza una BD con filas huérfanas en sale_items', async () => {
       const sourcePath = join(outsideTmp.dir, 'v2-huerfanos.db')
       buildDatabaseFile(sourcePath, {
+        list: upToV2,
         setup: (db) => {
           db.pragma('foreign_keys = OFF')
           db.prepare(
