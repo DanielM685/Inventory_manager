@@ -1,6 +1,7 @@
 // Migracion v2 -> v3 (contrato C8) y copia previa a la migracion (contrato C9).
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   closeSync,
@@ -28,7 +29,8 @@ import {
   DAMAGED_DATABASE_CODE,
   backupBeforeMigration,
   configureBackupsDir,
-  createManualBackup
+  createManualBackup,
+  listBackups
 } from '../backend/backup/backupService.js'
 import { createTempDir } from './helpers/tempDb.mjs'
 import { createV2DatabaseFile, openNewV2Database, readV2Rows } from './helpers/v2Db.mjs'
@@ -472,6 +474,110 @@ describe('copia previa a la migración (C9)', () => {
 
     assert.deepEqual(readdirSync(backupsDir), [])
     assert.equal(sha256(databasePath), before)
+  })
+
+  // Otro proceso, como la app, que muere a la fuerza con la copia a medio escribir.
+  function runInterruptedBackup() {
+    const script = `
+      import { writeFileSync } from 'node:fs'
+      import Database from 'better-sqlite3'
+      import { backupBeforeMigration, configureBackupsDir } from './backend/backup/backupService.js'
+      const [databasePath, backupsDir] = process.argv.slice(-2)
+      Database.prototype.backup = async (destination) => {
+        for (const suffix of ['', '-journal', '-wal', '-shm']) {
+          writeFileSync(destination + suffix, 'copia a medias')
+        }
+        process.kill(process.pid, 'SIGKILL')
+      }
+      configureBackupsDir(backupsDir)
+      await backupBeforeMigration(databasePath)
+      console.log('no se interrumpió')
+    `
+    const child = spawnSync(
+      process.execPath,
+      ['--input-type=module', '-e', script, '--', databasePath, backupsDir],
+      { encoding: 'utf8' }
+    )
+    assert.equal(child.stdout, '', child.stderr)
+    assert.equal(child.stderr, '')
+  }
+
+  it('una copia interrumpida no deja ningún premigracion_*.db y el arranque siguiente la limpia', async () => {
+    createV2DatabaseFile(databasePath)
+
+    runInterruptedBackup()
+
+    const leftovers = readdirSync(backupsDir)
+    assert.equal(leftovers.length, 4)
+    assert.deepEqual(
+      leftovers.filter((name) => /^(premigracion_|backup_)|\.db$/.test(name)),
+      []
+    )
+    assert.deepEqual(listBackups(), [])
+
+    const result = await backupBeforeMigration(databasePath)
+    assert.match(result.fileName, PRE_MIGRATION_NAME)
+    assert.deepEqual(readdirSync(backupsDir), [result.fileName])
+  })
+
+  it('la limpieza no toca copias verificadas ni archivos ajenos', async () => {
+    createV2DatabaseFile(databasePath)
+    mkdirSync(backupsDir)
+    const stale = '.premigracion-123-0123456789ab.tmp'
+    const kept = [
+      'backup_2026-01-01_120000.db',
+      'premigracion_v1_2026-01-01_120000.db',
+      'premigracion_v2_2026-01-01_120000.db',
+      'premigracion_v2_2026-01-01_120000-2.db',
+      'premigracion_v2_2026-01-01_120000.db-journal',
+      '.export-123-0123456789ab.tmp',
+      '.restore-123-0123456789ab.tmp',
+      '.premigracion-123-0123456789ab.tmp.db',
+      '.premigracion-123-0123456789ab.tmp-otro',
+      '.premigracion-123-0123456789.tmp',
+      'premigracion-123-0123456789ab.tmp',
+      'x.premigracion-123-0123456789ab.tmp',
+      'notas.txt'
+    ]
+    for (const name of [...kept, stale, `${stale}-journal`]) {
+      writeFileSync(join(backupsDir, name), name)
+    }
+
+    const { fileName } = await backupBeforeMigration(databasePath)
+
+    assert.deepEqual(readdirSync(backupsDir).sort(), [...kept, fileName].sort())
+    for (const name of kept) {
+      assert.equal(readFileSync(join(backupsDir, name), 'utf8'), name)
+    }
+  })
+
+  it('un fallo al limpiar un temporal no impide crear la copia', async () => {
+    createV2DatabaseFile(databasePath)
+    // Una carpeta con ese nombre no se puede borrar como archivo.
+    const blocked = '.premigracion-123-0123456789ab.tmp'
+    const removable = '.premigracion-456-0123456789ab.tmp'
+    mkdirSync(join(backupsDir, blocked), { recursive: true })
+    writeFileSync(join(backupsDir, removable), 'x')
+
+    const { created, fileName } = await backupBeforeMigration(databasePath)
+
+    assert.equal(created, true)
+    assert.deepEqual(readdirSync(backupsDir).sort(), [blocked, fileName].sort())
+  })
+
+  it('si la migración falla varias veces, se conservan todas las copias verificadas', async () => {
+    const v2 = openNewV2Database(databasePath)
+    v2.exec('CREATE TABLE procedures (id INTEGER PRIMARY KEY)')
+    v2.close()
+
+    const names = []
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      names.push((await backupBeforeMigration(databasePath)).fileName)
+      assert.throws(() => initDatabase(databasePath), /procedures already exists/)
+    }
+
+    assert.equal(new Set(names).size, 3)
+    assert.deepEqual(readdirSync(backupsDir).sort(), names.sort())
   })
 
   it('si la copia no tiene la versión esperada, la borra y falla', async () => {

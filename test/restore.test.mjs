@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import fs, { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import fs, {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
@@ -14,6 +21,7 @@ import {
   runMigrations
 } from '../backend/database/database.js'
 import {
+  BACKUP_RETENTION_COUNT,
   backupBeforeMigration,
   configureBackupsDir,
   createManualBackup,
@@ -460,6 +468,134 @@ describe('restauración y exportación (C5)', () => {
     // Tras el "reinicio" la BD abre con sus datos.
     initDatabase(tmp.filePath)
     assert.deepEqual(productNames(getDatabase()), ['Guantes', 'Jeringas'])
+  })
+
+  // V1: la rotación nunca se lleva la copia elegida ni corre antes de reemplazar la BD.
+  describe('restaurar con la lista de copias llena (V1)', () => {
+    const oldest = 'backup_2020-01-01_120000.db'
+    const secondOldest = 'backup_2020-01-02_120000.db'
+
+    // 30 copias, una por día. Solo la más antigua es una BD de verdad.
+    function fillBackupsDir() {
+      for (let day = 1; day <= BACKUP_RETENTION_COUNT; day += 1) {
+        const stamp = `2020-01-${String(day).padStart(2, '0')}`
+        const filePath = join(backupsDir, `backup_${stamp}_120000.db`)
+        if (day === 1) {
+          buildDatabaseFile(filePath, { setup: (db) => insertProduct(db, 'Gasas') })
+        } else {
+          writeFileSync(filePath, 'relleno')
+        }
+        const date = new Date(`${stamp}T12:00:00Z`)
+        utimesSync(filePath, date, date)
+      }
+      assert.equal(listBackups().length, BACKUP_RETENTION_COUNT)
+      insertProduct(getDatabase(), 'Guantes')
+      return readdirSync(backupsDir)
+    }
+
+    // Sustituye funciones de fs mientras dura `run`, también dentro de backupService.js.
+    async function withPatchedFs(patches, run) {
+      const originals = Object.fromEntries(Object.keys(patches).map((name) => [name, fs[name]]))
+      Object.assign(fs, patches)
+      syncBuiltinESMExports()
+      try {
+        return await run()
+      } finally {
+        Object.assign(fs, originals)
+        syncBuiltinESMExports()
+      }
+    }
+
+    const eperm = () => Object.assign(new Error('EPERM'), { code: 'EPERM' })
+
+    it('restaurar la más antigua la conserva intacta, y la siguiente copia deja 30', async () => {
+      fillBackupsDir()
+      const original = readFileSync(join(backupsDir, oldest))
+
+      const { safetyBackup } = await restoreBackup(oldest)
+
+      assert.deepEqual(readFileSync(join(backupsDir, oldest)), original)
+      assert.equal(existsSync(safetyBackup.path), true)
+      assert.deepEqual(productNames(initDatabase(tmp.filePath)), ['Gasas'])
+
+      const next = await createManualBackup()
+      const names = listBackups().map((entry) => entry.fileName)
+      assert.equal(names.length, BACKUP_RETENTION_COUNT)
+      assert.ok(names.includes(next.fileName))
+      assert.ok(names.includes(safetyBackup.fileName))
+    })
+
+    it('restaurar otra copia sí rota al terminar', async () => {
+      fillBackupsDir()
+      const external = join(outsideTmp.dir, 'externa.db')
+      buildDatabaseFile(external)
+
+      const { safetyBackup } = await restoreFromExternalFile(external)
+
+      const names = listBackups().map((entry) => entry.fileName)
+      assert.equal(names.length, BACKUP_RETENTION_COUNT)
+      assert.equal(names[0], safetyBackup.fileName)
+      assert.equal(names.includes(oldest), false)
+      assert.equal(names.includes(secondOldest), true)
+      assert.equal(existsSync(external), true)
+    })
+
+    it('la conserva también si se eligió con «Restaurar desde archivo…»', async () => {
+      fillBackupsDir()
+      await restoreFromExternalFile(join(backupsDir, oldest))
+      assert.equal(existsSync(join(backupsDir, oldest)), true)
+    })
+
+    it('la conserva aunque se llegue a ella por un enlace a la carpeta de copias', async () => {
+      fillBackupsDir()
+      const link = join(outsideTmp.dir, 'enlace')
+      symlinkSync(backupsDir, link, 'junction')
+      await restoreFromExternalFile(join(link, oldest))
+      assert.equal(existsSync(join(backupsDir, oldest)), true)
+    })
+
+    it('si falla el reemplazo, no se borra ninguna copia', async () => {
+      const before = fillBackupsDir()
+
+      await withPatchedFs(
+        {
+          renameSync: () => {
+            throw eperm()
+          }
+        },
+        () => assert.rejects(() => restoreBackup(oldest), { code: 'EPERM' })
+      )
+
+      const after = readdirSync(backupsDir)
+      assert.deepEqual(
+        before.filter((name) => !after.includes(name)),
+        []
+      )
+      assert.equal(after.length, before.length + 1) // la copia de seguridad previa
+      assert.deepEqual(productNames(getDatabase()), ['Guantes'])
+
+      await createManualBackup()
+      assert.equal(listBackups().length, BACKUP_RETENTION_COUNT)
+    })
+
+    it('un fallo al rotar no convierte en error una restauración terminada', async (t) => {
+      fillBackupsDir()
+      const logged = t.mock.method(console, 'error', () => {})
+
+      const result = await withPatchedFs(
+        {
+          readdirSync: () => {
+            throw eperm()
+          }
+        },
+        () => restoreBackup(oldest)
+      )
+
+      assert.equal(result.restored, true)
+      assert.equal(logged.mock.callCount(), 1)
+      assert.equal(readdirSync(backupsDir).length, BACKUP_RETENTION_COUNT + 1)
+      assert.deepEqual(productNames(initDatabase(tmp.filePath)), ['Gasas'])
+    })
   })
 
   it('un fallo de restauración que reabre bien la BD no pide reiniciar', async () => {
