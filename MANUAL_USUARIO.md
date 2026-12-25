@@ -39,7 +39,7 @@ Dashboard   Productos   Movimientos   Procedimientos y ventas   Copias de seguri
 
 Haz clic en cualquiera de esas pestañas para cambiar de pantalla. Puedes tenerla abierta todo el día sin problema.
 
-La pestaña **Procedimientos y ventas** tiene cuatro vistas, una debajo de otra en una fila de pestañas más pequeña:
+La pestaña **Procedimientos y ventas** tiene cuatro vistas, que se eligen en una fila de pestañas más pequeña debajo del título:
 
 1. **Procedimientos** (la que se abre primero)
 2. **Venta de productos**
@@ -229,6 +229,7 @@ Detalles importantes del formulario:
 Si escribes un nombre que coincide con un **procedimiento frecuente** (aunque cambien mayúsculas, tildes o espacios), la aplicación lo reconoce:
 
 - Si todavía no tocaste los insumos ni el precio, **copia automáticamente** los insumos habituales y, si el frecuente tiene, su precio sugerido. El precio sugerido rellena **Precio cobrado** y lo puedes cambiar.
+- Si la aplicación cargó sola los insumos y el precio de un frecuente y no los tocaste, al cambiar el nombre por otro que no coincide con ningún frecuente **se retiran** esos insumos y ese precio, para que no queden por error en otro procedimiento. Si ya habías tocado algo, no se borra nada.
 - Si ya tocaste los insumos o el precio, la aplicación **no sobrescribe** lo que escribiste. Verás el aviso de que es un procedimiento frecuente y el botón **"Cargar insumos habituales"**. Haz clic ahí solo si quieres reemplazar tus líneas y el precio por los del frecuente.
 - Puedes ajustar los insumos o el precio para esa atención. Esos cambios **no modifican** el procedimiento frecuente.
 - Si el nombre no coincide con ningún frecuente, aparece la casilla **"Guardar como procedimiento frecuente"**. Si la marcas, al guardar el procedimiento también se crea el frecuente con sus insumos (y con ese precio como precio sugerido si fue mayor que 0; si fue cortesía, el frecuente queda sin precio sugerido). Si ya existía, no se duplica.
