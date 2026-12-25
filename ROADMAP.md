@@ -2,7 +2,7 @@
 
 Fuentes: `PROCEDIMIENTOS_SPEC.md` (la «spec»), `AGENTS.md`, `DESIGN.md` y verificación del repositorio en `main` (`e8a4d53`, tag `v0.1.0`, 2026-12-24).
 
-> **Estado: EN CURSO.** Olas 0, 1 y 2 completas (2026-12-24; `main` en `150865b`, 225 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
+> **Estado: EN CURSO.** Olas 0 a 3 completas (2026-12-24; 232 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
 
 ## Estado real verificado (2026-12-24)
 
@@ -351,7 +351,7 @@ Las pruebas usan `test/helpers/tempDb.mjs` sin modificarlo.
 
 ## Ola 3 — Reportes, IPC y datos de prueba (en paralelo)
 
-### [ ] 6. Reportes combinados, origen e IPC
+### [x] 6. Reportes combinados, origen e IPC
 
 - **Worktree:** `inv-reports-ipc` · rama `feat/reports-ipc`
 - **Archivos:**
@@ -360,24 +360,24 @@ Las pruebas usan `test/helpers/tempDb.mjs` sin modificarlo.
 - **Agente:** Claude Code · Sonnet · medio. Amplía la superficie del preload.
 - **Contratos que define:** C13, C14 y C15. **Usa:** C10, C11 y C12.
 - **Tareas:**
-  - [ ] Implementar C13 y C14 en `backend/modules/reports/`.
-  - [ ] Handlers, preload y servicios del renderer según C15. No quitar todavía `sales:getSummary`.
+  - [x] Implementar C13 y C14 en `backend/modules/reports/`.
+  - [x] Handlers, preload y servicios del renderer según C15. No quitar todavía `sales:getSummary`.
 - **Verificación:**
   - `npm test`: el ejemplo de la spec §5.2 con la venta añadida da ingresos 280.000, costo 41.000 y ganancia 239.000. Una página con salidas de procedimiento, de venta y manuales devuelve cada origen correcto.
   - `grep -rn "modules/\(sales\|procedures\|reports\)" backend/modules/inventory` y `grep -rn "modules/sales\|\.\./sales" backend/modules/procedures` no devuelven nada.
   - `npm run build`. Con `npm run start`, en DevTools: `await window.api.procedures.create({ name: 'Prueba', price: 1000, items: [] })` devuelve `success: true`, y `await window.api.reports.getSummary({})` lo incluye. Las pantallas actuales siguen funcionando.
 
-### [ ] 7. Datos de prueba
+### [x] 7. Datos de prueba
 
 - **Worktree:** `inv-seed-v2` · rama `chore/seed-procedures`
 - **Archivos:** `scripts/seed-dev-db.mjs`.
 - **Agente:** OpenCode.
 - **Usa:** C10, C11 y C12, llamando a los servicios.
 - **Tareas:**
-  - [ ] Conservar los 15 productos, 100 movimientos directos y 60 ventas actuales.
-  - [ ] Añadir 5 insumos que no se venden sueltos, dos de ellos en `mL` y uno con costo 0. Cada uno recibe su stock con **una** entrada y termina por encima de su mínimo.
-  - [ ] Añadir 3 procedimientos frecuentes ficticios: uno de 3 insumos, uno de 2 (incluye el de costo 0) y «Valoración», sin insumos.
-  - [ ] Registrar 30 procedimientos en los últimos 30 días: 20 del primero, 5 del segundo y 5 valoraciones. **3** de los 20 primeros son cortesías.
+  - [x] Conservar los 15 productos, 100 movimientos directos y 60 ventas actuales.
+  - [x] Añadir 5 insumos que no se venden sueltos, dos de ellos en `mL` y uno con costo 0. Cada uno recibe su stock con **una** entrada y termina por encima de su mínimo.
+  - [x] Añadir 3 procedimientos frecuentes ficticios: uno de 3 insumos, uno de 2 (incluye el de costo 0) y «Valoración», sin insumos.
+  - [x] Registrar 30 procedimientos en los últimos 30 días: 20 del primero, 5 del segundo y 5 valoraciones. **3** de los 20 primeros son cortesías.
 - **Verificación:**
   - `npm run seed:dev -- --force` termina sin errores, y repetirlo sin `--force` se niega.
   - Estos totales, consultados con `node scripts/electron-node.mjs -e "…"`:

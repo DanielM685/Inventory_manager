@@ -57,8 +57,8 @@ export function insert({ product_id, type, quantity }) {
 }
 
 // Borrado de un movimiento. movements es append-only para el uso normal de la app
-// (no hay UI ni IPC que llame a esto); existe unicamente para que
-// backend/modules/sales/salesService.js pueda anular una venta (ver VENTAS_SPEC.md 4.4/8).
+// (no hay UI ni IPC que llame a esto); existe unicamente para
+// cancelSale y cancelProcedure (ver VENTAS_SPEC.md 4.4/8 y PROCEDIMIENTOS_SPEC.md 5.3).
 export function remove(id) {
   const result = getDatabase().prepare('DELETE FROM movements WHERE id = ?').run(id)
   return result.changes > 0
