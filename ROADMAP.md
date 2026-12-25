@@ -2,7 +2,7 @@
 
 Fuentes: `PROCEDIMIENTOS_SPEC.md` (la «spec»), `AGENTS.md`, `DESIGN.md` y verificación del repositorio en `main` (`e8a4d53`, tag `v0.1.0`, 2026-12-24).
 
-> **Estado: EN CURSO.** Olas 0 a 3 completas (2026-12-24; 232 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
+> **Estado: EN CURSO.** Olas 0 a 4 completas (2026-12-24; 241 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
 
 ## Estado real verificado (2026-12-24)
 
@@ -394,7 +394,7 @@ Las pruebas usan `test/helpers/tempDb.mjs` sin modificarlo.
 
 Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev` en el worktree, con la ventana a **1000×700**. Ningún bloque de las Olas 4 y 5 cambia `electron/`, `backend/` ni `src/services/`. Los hooks siguen C7.
 
-### [ ] 8. «Procedimientos y ventas»: navegación y vistas
+### [x] 8. «Procedimientos y ventas»: navegación y vistas
 
 - **Worktree:** `inv-ui-shell` · rama `feat/ui-sales-shell`
 - **Archivos:**
@@ -403,48 +403,48 @@ Desde esta ola, la prueba manual es `npm run seed:dev -- --force && npm run dev`
 - **Agente:** OpenCode.
 - **Usa:** C16 (`SectionTabs`).
 - **Tareas:**
-  - [ ] Renombrar la sección y ajustar los anchos del menú (spec §8.1).
-  - [ ] `Sales.jsx` queda solo con la cabecera, `SectionTabs` y la vista activa. Mover sin cambios de comportamiento el formulario y el historial a `DirectSalesView`, y los reportes a `ReportsView`.
-  - [ ] `ProceduresView` y `TemplatesView` son provisionales, con un texto simple. Los completan los bloques 12 y 13.
+  - [x] Renombrar la sección y ajustar los anchos del menú (spec §8.1).
+  - [x] `Sales.jsx` queda solo con la cabecera, `SectionTabs` y la vista activa. Mover sin cambios de comportamiento el formulario y el historial a `DirectSalesView`, y los reportes a `ReportsView`.
+  - [x] `ProceduresView` y `TemplatesView` son provisionales, con un texto simple. Los completan los bloques 12 y 13.
 - **Verificación:** `npm run build`. Revisión visual con capturas a **1000px** (sin iconos) y a **1140px o más** (con iconos), además de 1100 y 1280px: «Procedimientos y ventas» no se parte en dos líneas y la cabecera no se desborda ni se desplaza. Registrar y anular una venta y filtrar reportes funciona igual que antes.
 
-### [ ] 9. Productos
+### [x] 9. Productos
 
 - **Worktree:** `inv-ui-products-v2` · rama `feat/ui-product-units`
 - **Archivos:** `src/pages/Products.jsx`, `src/components/ProductForm.jsx`, `src/components/ProductTable.jsx`.
 - **Agente:** Antigravity · Helio · medio. Un error en la unidad o el costo falsea el stock y la ganancia.
 - **Usa:** C10 y C16.
 - **Tareas:**
-  - [ ] Formulario y tabla según la spec §8.6, con «Calcular desde el frasco».
+  - [x] Formulario y tabla según la spec §8.6, con «Calcular desde el frasco».
 - **Verificación:** prueba manual:
   - Crear un producto en `mL` con frasco de $35.000 y 30 mL guarda $1.167 por mL y muestra el redondeo.
   - Un producto nuevo empieza sin «También se vende suelto», y la tabla muestra «Solo procedimientos».
   - Uno vendible a $0 muestra `$0`.
   - Con existencias, la unidad aparece como texto fijo.
 
-### [ ] 10. Movimientos y Dashboard
+### [x] 10. Movimientos y Dashboard
 
 - **Worktree:** `inv-ui-movements-v2` · rama `feat/ui-movement-origin`
 - **Archivos:** `src/pages/Movements.jsx`, `src/pages/Dashboard.jsx`, `src/components/MovementForm.jsx`, `src/components/MovementHistoryTable.jsx`, `src/components/LowStockTable.jsx`, `src/hooks/useMovements.js`, `src/hooks/useDashboard.js`.
 - **Agente:** OpenCode.
 - **Usa:** C10, C13, C14 y C16.
 - **Tareas:**
-  - [ ] Origen y unidades según la spec §8.7.
-  - [ ] `useDashboard` toma `todayRevenue` y `totalProfit` de `reportsService.getSummary` (`total.revenue` de hoy y `total.profit` de todo el historial).
+  - [x] Origen y unidades según la spec §8.7.
+  - [x] `useDashboard` toma `todayRevenue` y `totalProfit` de `reportsService.getSummary` (`total.revenue` de hoy y `total.profit` de todo el historial).
 - **Verificación:** prueba manual:
   - Con datos de prueba, Movimientos muestra 235 movimientos y se distinguen «Procedimiento: …», «Venta de productos» y los manuales.
   - «Ganancia total» coincide con el total de Reportes calculado por `window.api.reports.getSummary({})`.
   - `grep -n "salesService" src/hooks/useDashboard.js` no devuelve nada.
   - A 1000px, «Últimos movimientos» no se desplaza en horizontal.
 
-### [ ] 11. Piezas comunes de procedimientos
+### [x] 11. Piezas comunes de procedimientos
 
 - **Worktree:** `inv-ui-supplies` · rama `feat/ui-supply-lines`
 - **Archivos (todos nuevos):** `src/utils/supplyLines.js`, `src/components/SupplyLines.jsx`, `src/hooks/useProcedureTemplates.js`, `test/supply-lines.test.mjs`.
 - **Agente:** Antigravity · Helio · medio.
 - **Contrato que define:** C16 (parte del bloque 11). **Usa:** C12 y C15.
 - **Tareas:**
-  - [ ] Implementar C16 con los avisos por línea de la spec §8.2.
+  - [x] Implementar C16 con los avisos por línea de la spec §8.2.
 - **Verificación:** `npm test`: `toSupplyItems` descarta líneas vacías y devuelve enteros; `linesCost` suma bien con productos en `mL`, y `linesFromItems` conserva las cantidades. `npm run build`. La prueba visual se hace en los bloques 12 y 13.
 
 ---
