@@ -43,6 +43,23 @@ const api = {
     getItems: (saleId) => ipcRenderer.invoke('sales:getItems', saleId),
     getSummary: (filters) => ipcRenderer.invoke('sales:getSummary', filters),
     getTopProducts: (filters) => ipcRenderer.invoke('sales:getTopProducts', filters)
+  },
+  procedures: {
+    create: (payload) => ipcRenderer.invoke('procedures:create', payload),
+    cancel: (id) => ipcRenderer.invoke('procedures:cancel', id),
+    getPage: (options) => ipcRenderer.invoke('procedures:getPage', options),
+    getItems: (id) => ipcRenderer.invoke('procedures:getItems', id),
+    getTop: (filters) => ipcRenderer.invoke('procedures:getTop', filters),
+    getSupplyUsage: (filters) => ipcRenderer.invoke('procedures:getSupplyUsage', filters),
+    templates: {
+      list: () => ipcRenderer.invoke('procedures:templates:list'),
+      create: (payload) => ipcRenderer.invoke('procedures:templates:create', payload),
+      update: (id, payload) => ipcRenderer.invoke('procedures:templates:update', id, payload),
+      remove: (id) => ipcRenderer.invoke('procedures:templates:remove', id)
+    }
+  },
+  reports: {
+    getSummary: (filters) => ipcRenderer.invoke('reports:getSummary', filters)
   }
 }
 

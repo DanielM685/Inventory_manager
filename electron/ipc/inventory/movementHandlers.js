@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import * as inventoryService from '../../../backend/modules/inventory/inventoryService.js'
+import * as reportsService from '../../../backend/modules/reports/reportsService.js'
 import { handleResult } from '../ipcResult.js'
 
 export function registerMovementHandlers() {
@@ -13,7 +14,7 @@ export function registerMovementHandlers() {
   )
   ipcMain.handle(
     'inventory:movements:getPage',
-    handleResult((options) => inventoryService.getMovementHistoryPage(options ?? {}))
+    handleResult((options) => reportsService.getMovementHistoryPage(options ?? {}))
   )
   ipcMain.handle(
     'inventory:movements:getByProduct',
