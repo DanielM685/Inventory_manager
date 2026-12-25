@@ -89,8 +89,16 @@ function Backup() {
         description="Protege la información del consultorio creando y restaurando copias de la base de datos."
       />
 
-      {error && <Alert type="error">{error}</Alert>}
-      {successMessage && <Alert type="success">{successMessage}</Alert>}
+      {error && (
+        <Alert type="error" scrollOnShow>
+          {error}
+        </Alert>
+      )}
+      {successMessage && (
+        <Alert type="success" scrollOnShow>
+          {successMessage}
+        </Alert>
+      )}
 
       <section
         aria-labelledby="copia-manual"

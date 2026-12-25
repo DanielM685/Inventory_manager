@@ -84,8 +84,16 @@ function Products() {
         </button>
       </PageHeader>
 
-      {error && <Alert type="error">{error}</Alert>}
-      {successMessage && <Alert type="success">{successMessage}</Alert>}
+      {error && (
+        <Alert type="error" scrollOnShow>
+          {error}
+        </Alert>
+      )}
+      {successMessage && (
+        <Alert type="success" scrollOnShow>
+          {successMessage}
+        </Alert>
+      )}
 
       {formOpen && (
         <ProductForm

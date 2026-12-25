@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react'
+
 const VARIANTS = {
   success: {
     container: 'border-moss-200 bg-moss-50 text-moss-800',
@@ -48,11 +50,40 @@ const VARIANTS = {
   }
 }
 
-function Alert({ type = 'error', children }) {
+const HEADER_GAP = 16
+
+function stickyHeaderBottom() {
+  let bottom = 0
+  for (const header of document.querySelectorAll('header')) {
+    const position = window.getComputedStyle(header).position
+    if (position !== 'sticky' && position !== 'fixed') continue
+    const rect = header.getBoundingClientRect()
+    if (rect.top <= 0 && rect.bottom > bottom) bottom = rect.bottom
+  }
+  return bottom
+}
+
+function Alert({ type = 'error', scrollOnShow = false, children }) {
   const variant = VARIANTS[type] ?? VARIANTS.error
+  const alertRef = useRef(null)
+
+  useLayoutEffect(() => {
+    if (!scrollOnShow) return
+    const node = alertRef.current
+    if (!node) return
+
+    const headerBottom = stickyHeaderBottom()
+    const rect = node.getBoundingClientRect()
+    if (rect.top >= headerBottom && rect.bottom <= window.innerHeight) return
+
+    const top = Math.max(0, window.scrollY + rect.top - headerBottom - HEADER_GAP)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' })
+  }, [children, scrollOnShow])
 
   return (
     <div
+      ref={alertRef}
       role={variant.role}
       className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-[15px] ${variant.container}`}
     >
