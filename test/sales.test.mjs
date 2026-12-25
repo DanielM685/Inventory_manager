@@ -843,6 +843,38 @@ describe('salesService: ventas directas v0.2.0 (is_sellable, product_unit y miss
     assert.equal(queriedItems[1].product_unit, 'mL')
   })
 
+  it('getTopProducts devuelve product_unit de cada producto vendido', () => {
+    const pUnidad = seedProduct({
+      name: 'Gasa estéril',
+      quantity: 20,
+      cost_price: 500,
+      sale_price: 2000
+    })
+    const pMl = seedProduct({
+      name: 'Solución fisiológica',
+      quantity: 50,
+      cost_price: 100,
+      sale_price: 500
+    })
+    tmp.db.prepare("UPDATE products SET unit = 'mL' WHERE id = ?").run(pMl.id)
+
+    createSale({
+      sale_date: '2026-07-04',
+      items: [
+        { product_id: pUnidad.id, quantity: 4, unit_price: 2000 },
+        { product_id: pMl.id, quantity: 30, unit_price: 500 }
+      ]
+    })
+
+    const byProduct = new Map(
+      getTopProducts({ metric: 'quantity' }).map((row) => [row.product_id, row])
+    )
+    assert.equal(byProduct.get(pUnidad.id).product_unit, 'unidad')
+    assert.equal(byProduct.get(pMl.id).product_unit, 'mL')
+    assert.equal(byProduct.get(pMl.id).quantity_sold, 30)
+    assert.equal(byProduct.get(pMl.id).revenue, 15000)
+  })
+
   it('getSummary cuenta missing_cost_count por ventas (no por lineas) y respeta from/to', () => {
     // Sin ventas vale 0, no null.
     const emptySummary = getSummary()
