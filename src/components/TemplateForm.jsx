@@ -74,7 +74,13 @@ function TemplateForm({
     initialTemplate ? linesFromItems(initialTemplate.items) : []
   )
   const [formError, setFormError] = useState(null)
+  const [formErrorAttempt, setFormErrorAttempt] = useState(0)
   const priceInputRef = useRef(null)
+
+  function showFormError(message) {
+    setFormError(message)
+    setFormErrorAttempt((attempt) => attempt + 1)
+  }
 
   const nameChanged =
     isEditing && normalizeDisplayName(name) !== normalizeDisplayName(initialTemplate.name)
@@ -99,32 +105,32 @@ function TemplateForm({
 
     const cleanName = normalizeDisplayName(name)
     if (!cleanName) {
-      setFormError('El nombre del procedimiento es obligatorio.')
+      showFormError('El nombre del procedimiento es obligatorio.')
       return
     }
 
     if (priceInputRef.current?.validity?.badInput) {
-      setFormError('El precio sugerido debe ser un número entero mayor o igual que 0.')
+      showFormError('El precio sugerido debe ser un número entero mayor o igual que 0.')
       return
     }
 
     const parsedPrice = parseSuggestedPrice(suggestedPrice)
     if (parsedPrice.error) {
-      setFormError(parsedPrice.error)
+      showFormError(parsedPrice.error)
       return
     }
 
     const quantityInputs = event.currentTarget.querySelectorAll('input[id$="-quantity"]')
     const hasBadQuantity = Array.from(quantityInputs).some((input) => input.validity?.badInput)
     if (hasBadQuantity) {
-      setFormError('La cantidad de cada insumo debe ser un número entero mayor que 0.')
+      showFormError('La cantidad de cada insumo debe ser un número entero mayor que 0.')
       return
     }
 
     const items = toSupplyItems(lines)
     const itemsError = validateSupplyItems(items)
     if (itemsError) {
-      setFormError(itemsError)
+      showFormError(itemsError)
       return
     }
 
@@ -149,7 +155,9 @@ function TemplateForm({
 
       {formError && (
         <div className="mt-4">
-          <Alert type="error">{formError}</Alert>
+          <Alert key={formErrorAttempt} type="error" scrollOnShow>
+            {formError}
+          </Alert>
         </div>
       )}
 

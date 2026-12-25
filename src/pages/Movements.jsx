@@ -50,8 +50,16 @@ function Movements() {
         description="Registra entradas y salidas de inventario y consulta el historial reciente."
       />
 
-      {error && <Alert type="error">{error}</Alert>}
-      {successMessage && <Alert type="success">{successMessage}</Alert>}
+      {error && (
+        <Alert type="error" scrollOnShow>
+          {error}
+        </Alert>
+      )}
+      {successMessage && (
+        <Alert type="success" scrollOnShow>
+          {successMessage}
+        </Alert>
+      )}
 
       <section aria-labelledby="registro-movimientos">
         <h2 id="registro-movimientos" className={SECTION_TITLE}>
