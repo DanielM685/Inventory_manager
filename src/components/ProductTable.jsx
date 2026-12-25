@@ -10,7 +10,7 @@ import {
   TH_NUMBER,
   TR
 } from './styles'
-import { formatMoney, formatNumber } from '../utils/format'
+import { formatMoney, formatQuantity } from '../utils/format'
 
 function getStockLevel(quantity, minimum) {
   if (quantity <= 0) return 'agotado'
@@ -55,16 +55,29 @@ function ProductTable({ products, disabled, onEdit, onDelete }) {
             const state = STOCK_STATES[getStockLevel(product.quantity, product.minimum_quantity)]
             return (
               <tr key={product.id} className={TR}>
-                <td className={`${TD} font-semibold text-ink-900`}>{product.name}</td>
+                <td className={`${TD} font-semibold text-ink-900`}>
+                  <div>{product.name}</div>
+                  {product.cost_price === 0 && (
+                    <div className="mt-0.5 text-xs font-medium text-ochre-700">Sin costo</div>
+                  )}
+                </td>
                 <td className={TD}>{product.category || '—'}</td>
-                <td className={`${TD_NUMBER} font-semibold text-ink-900`}>
-                  {formatNumber(product.quantity)}
+                <td className={`${TD_NUMBER} whitespace-nowrap font-semibold text-ink-900`}>
+                  {formatQuantity(product.quantity, product.unit)}
                 </td>
                 <td className={`${TD} whitespace-nowrap text-sm ${state.className}`}>
                   {state.label}
                 </td>
-                <td className={TD_NUMBER}>{formatNumber(product.minimum_quantity)}</td>
-                <td className={TD_NUMBER}>{formatMoney(product.sale_price)}</td>
+                <td className={`${TD_NUMBER} whitespace-nowrap`}>
+                  {formatQuantity(product.minimum_quantity, product.unit)}
+                </td>
+                <td className={`${TD_NUMBER} whitespace-nowrap`}>
+                  {product.is_sellable ? (
+                    formatMoney(product.sale_price)
+                  ) : (
+                    <span className="text-sm font-normal text-ink-500">Solo procedimientos</span>
+                  )}
+                </td>
                 <td className={`${TD_NUMBER} whitespace-nowrap`}>
                   <button
                     type="button"
