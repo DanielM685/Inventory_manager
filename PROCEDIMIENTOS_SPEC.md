@@ -72,6 +72,10 @@ Cambiar la etiqueta de un producto con 3 frascos lo convertiría en «3 mL». Po
 
 > No se puede cambiar la unidad: el producto ya tiene existencias o movimientos. Crea un producto nuevo con la unidad correcta.
 
+Un producto sin existencias ni movimientos puede estar en un procedimiento frecuente, y su cantidad cambiaría de significado. El servicio lo permite (`inventory` no conoce `procedures`, §7.1), pero el formulario avisa al cambiar la unidad de un producto existente:
+
+> Si este producto está en un procedimiento frecuente, revisa allí la cantidad.
+
 **Pasar a mL un producto de v0.1.0.** Ejemplo: 3 frascos de 10 mL.
 
 1. Crear «Vitamina C (mL)» con unidad `mL` y cantidad inicial 30.
