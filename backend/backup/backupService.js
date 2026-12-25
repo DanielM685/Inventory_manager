@@ -4,6 +4,7 @@ import {
   closeSync,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readdirSync,
@@ -38,6 +39,11 @@ export const BACKUP_RETENTION_COUNT = 30
 // Copia previa a una migracion (contrato C9). A proposito NO casa con BACKUP_FILE_PATTERN:
 // asi no se lista y ninguna rotacion la borra. Se recupera con "Restaurar desde archivo".
 const PRE_MIGRATION_FILE_PREFIX = 'premigracion_v'
+// Mientras se escribe y se verifica, esa copia lleva el nombre temporal de
+// buildTempPath(dir, PRE_MIGRATION_TEMP_LABEL). El patron es exacto porque la limpieza
+// borra lo que case con el: nunca un backup_..., un premigracion_... ni un archivo ajeno.
+const PRE_MIGRATION_TEMP_LABEL = 'premigracion'
+const PRE_MIGRATION_TEMP_PATTERN = /^\.premigracion-\d+-[0-9a-f]{12}\.tmp(-wal|-shm|-journal)?$/
 const DAMAGED_DATABASE_MESSAGE = 'El archivo de la base de datos está dañado o no es válido.'
 // `code` del error cuando la BD no se puede leer: electron/main.js muestra otro dialogo.
 export const DAMAGED_DATABASE_CODE = 'DATABASE_DAMAGED'
@@ -75,15 +81,19 @@ function formatTimestampForFileName(date) {
   return `${year}-${month}-${day}_${hours}${minutes}${seconds}`
 }
 
+// Nombre de una copia; a partir del segundo intento lleva el sufijo -2, -3...
+function buildCopyFileName(prefix, date, attempt) {
+  const suffix = attempt === 1 ? '' : `-${attempt}`
+  return `${prefix}${formatTimestampForFileName(date)}${suffix}${BACKUP_FILE_EXTENSION}`
+}
+
 // Elige un nombre libre y lo RESERVA creando el archivo vacio con openSync(path, 'wx'),
 // que falla si ya existe: asi dos backups del mismo segundo nunca eligen el mismo
 // nombre aunque la copia (db.backup) termine despues de un await. Si el nombre ya
 // existe se añade el sufijo -2, -3... para no sobrescribir nada.
-function reserveUniqueBackupFile(backupsDir, date, prefix = BACKUP_FILE_PREFIX) {
-  const base = `${prefix}${formatTimestampForFileName(date)}`
-  for (let counter = 1; ; counter += 1) {
-    const suffix = counter === 1 ? '' : `-${counter}`
-    const fileName = `${base}${suffix}${BACKUP_FILE_EXTENSION}`
+function reserveUniqueBackupFile(backupsDir, date) {
+  for (let attempt = 1; ; attempt += 1) {
+    const fileName = buildCopyFileName(BACKUP_FILE_PREFIX, date, attempt)
     const filePath = join(backupsDir, fileName)
     let fd
     try {
@@ -159,11 +169,15 @@ export function listBackups() {
 
 // Conserva los BACKUP_RETENTION_COUNT mas recientes. Solo recibe entradas ya filtradas
 // por BACKUP_FILE_PATTERN; un fallo al borrar uno no debe invalidar el backup recien hecho.
-function rotateBackups(backupsDir) {
+// `keepPath` (el archivo que se acaba de restaurar) no se borra aunque sobre: lo hara, si
+// toca, la rotacion del siguiente backup.
+function rotateBackups(backupsDir, keepPath = null) {
   const entries = readBackupEntries(backupsDir)
   for (const { fileName } of entries.slice(BACKUP_RETENTION_COUNT)) {
+    const filePath = join(backupsDir, fileName)
     try {
-      unlinkSync(join(backupsDir, fileName))
+      if (keepPath && isSameFile(filePath, keepPath)) continue
+      unlinkSync(filePath)
     } catch {
       // se reintentara en la siguiente rotacion
     }
@@ -182,8 +196,10 @@ function findMostRecentBackup(backupsDir) {
 // conexion sigue abierta (ver seccion 9 "Atomicidad" de PROYECT_SPEC.md, mismo
 // espiritu de no dejar la base en un estado inconsistente).
 //
-// Esta version NO pasa por la cola: solo la llaman funciones que ya corren dentro de ella.
-async function createBackupInQueue() {
+// Estas dos versiones NO pasan por la cola: solo las llaman funciones que ya corren dentro
+// de ella. La restauracion usa la primera, que no rota: no se puede borrar ninguna copia
+// antes de haber reemplazado la BD.
+async function createBackupWithoutRotation() {
   const backupsDir = resolveBackupsDir()
   const db = getDatabase()
   const { fileName, filePath } = reserveUniqueBackupFile(backupsDir, new Date())
@@ -195,9 +211,14 @@ async function createBackupInQueue() {
     removeFileAndSidecars(filePath)
     throw error
   }
-  rotateBackups(backupsDir)
 
   return { fileName, path: filePath, createdAt: new Date().toISOString() }
+}
+
+async function createBackupInQueue() {
+  const backup = await createBackupWithoutRotation()
+  rotateBackups(resolveBackupsDir())
+  return backup
 }
 
 export async function createManualBackup() {
@@ -227,6 +248,9 @@ export async function runAutomaticBackupIfNeeded() {
 // Solo copia si la BD tiene una version anterior a la actual. Sin archivo, vacia
 // (version 0), al dia o de una version futura (la rechaza initDatabase) no hace nada,
 // y en esos casos tampoco necesita que la carpeta de backups sea utilizable.
+//
+// La copia solo recibe su nombre premigracion_v<N>_... cuando ya esta completa y
+// verificada: si el proceso muere antes, queda un temporal que limpia el siguiente intento.
 export async function backupBeforeMigration(databasePath) {
   return enqueue(async () => {
     // Con throwIfNoEntry solo se ignora "no existe"; un error de acceso si se lanza.
@@ -242,22 +266,31 @@ export async function backupBeforeMigration(databasePath) {
         return { created: false }
       }
 
-      const { fileName, filePath } = reserveUniqueBackupFile(
-        resolveBackupsDir(),
-        new Date(),
-        `${PRE_MIGRATION_FILE_PREFIX}${fromVersion}_`
-      )
+      const backupsDir = resolveBackupsDir()
+      const date = new Date()
+      removeStalePreMigrationTemps(backupsDir)
+
+      const tempPath = buildTempPath(backupsDir, PRE_MIGRATION_TEMP_LABEL)
       try {
-        await source.backup(filePath)
-        verifyPreMigrationCopy(filePath, fromVersion)
+        await source.backup(tempPath)
+        verifyPreMigrationCopy(tempPath, fromVersion)
         // Leer una copia en modo WAL deja un -wal vacio y un -shm: el .db basta por si solo.
-        removeSidecars(filePath)
+        removeSidecars(tempPath)
+        const { fileName, filePath } = renameToPreMigrationName(
+          tempPath,
+          backupsDir,
+          `${PRE_MIGRATION_FILE_PREFIX}${fromVersion}_`,
+          date
+        )
+        return { created: true, fileName, path: filePath, fromVersion }
       } catch (error) {
-        removeFileAndSidecars(filePath)
+        try {
+          removeFileAndSidecars(tempPath)
+        } catch {
+          // lo limpiara el siguiente intento; importa el error original
+        }
         throw error
       }
-
-      return { created: true, fileName, path: filePath, fromVersion }
     } catch (error) {
       // Incluye los codigos extendidos, como SQLITE_CORRUPT_INDEX.
       if (/^SQLITE_(NOTADB|CORRUPT)/.test(error.code)) {
@@ -268,6 +301,38 @@ export async function backupBeforeMigration(databasePath) {
       source?.close()
     }
   })
+}
+
+// Borra los temporales que dejo un intento interrumpido. Corre dentro de la cola y la app
+// tiene una sola instancia, asi que ninguno puede estar en uso. Un fallo no impide copiar.
+function removeStalePreMigrationTemps(backupsDir) {
+  let fileNames
+  try {
+    fileNames = readdirSync(backupsDir)
+  } catch {
+    return
+  }
+  for (const fileName of fileNames) {
+    if (!PRE_MIGRATION_TEMP_PATTERN.test(fileName)) continue
+    try {
+      unlinkSync(join(backupsDir, fileName))
+    } catch {
+      // se reintentara en el siguiente intento
+    }
+  }
+}
+
+// Da a la copia verificada el primer nombre libre. renameSync pisaria un archivo existente,
+// por eso se comprueba justo antes. No se reserva el nombre con un archivo vacio, como en
+// reserveUniqueBackupFile: si el proceso muriera ahi, quedaria un premigracion_... inservible.
+function renameToPreMigrationName(tempPath, backupsDir, prefix, date) {
+  for (let attempt = 1; ; attempt += 1) {
+    const fileName = buildCopyFileName(prefix, date, attempt)
+    const filePath = join(backupsDir, fileName)
+    if (lstatSync(filePath, { throwIfNoEntry: false })) continue
+    renameSync(tempPath, filePath)
+    return { fileName, filePath }
+  }
 }
 
 function damagedDatabaseError(detail, cause) {
@@ -318,6 +383,16 @@ function samePath(a, b) {
   const left = resolve(a)
   const right = resolve(b)
   return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right
+}
+
+// Como samePath, pero reconoce tambien el mismo archivo por otra ruta (enlace a la carpeta,
+// nombre corto 8.3, unidad de red). Si no se puede comprobar lanza el error: quien borra
+// debe tomarlo como "no borrar".
+function isSameFile(a, b) {
+  if (samePath(a, b)) return true
+  const left = statSync(a, { bigint: true })
+  const right = statSync(b, { bigint: true, throwIfNoEntry: false })
+  return right !== undefined && left.dev === right.dev && left.ino === right.ino
 }
 
 function isDatabaseFileOrSidecar(candidatePath, databasePath) {
@@ -495,13 +570,14 @@ function validateDatabaseCopy(copyPath) {
 // hay un backup o una exportacion en curso, espera a que termine. Una segunda
 // restauracion mientras otra esta pendiente se rechaza. Orden (ROADMAP.md, bloque 10):
 //   0. Copiar el origen a un temporal en la carpeta de la BD y validarlo.
-//   1. Backup de seguridad de la BD actual con createManualBackup().
+//   1. Backup de seguridad de la BD actual, sin rotar.
 //   2. wal_checkpoint(TRUNCATE) y closeDatabase().
 //   3. Borrar los -wal/-shm de la BD cerrada y renombrar la copia sobre su ruta.
-// Si algo falla antes de completar el paso 3, la BD original se reabre con
-// initDatabase() y queda tal como estaba. Si esa reapertura tambien falla se lanza un
-// ValidationError con `relaunchRequired = true`: la app queda sin BD y el handler IPC
-// debe reiniciarla. Si termina bien, la BD queda CERRADA: el llamador (el handler IPC)
+//   4. Rotar los backups, sin borrar nunca `sourcePath`. Un fallo aqui solo se registra.
+// Si algo falla antes de completar el paso 3, no se borra ningun backup y la BD original
+// se reabre con initDatabase() y queda tal como estaba. Si esa reapertura tambien falla se
+// lanza un ValidationError con `relaunchRequired = true`: la app queda sin BD y el handler
+// IPC debe reiniciarla. Si termina bien, la BD queda CERRADA: el llamador (el handler IPC)
 // debe reiniciar la app, que la abre y migra al arrancar.
 async function restoreFromPath(sourcePath) {
   if (restoreInProgress) {
@@ -533,7 +609,7 @@ async function replaceDatabaseWith(sourcePath) {
     validateDatabaseCopy(tempPath)
     removeSidecars(tempPath)
 
-    const safetyBackup = await createBackupInQueue()
+    const safetyBackup = await createBackupWithoutRotation()
 
     getDatabase().pragma('wal_checkpoint(TRUNCATE)')
     closeDatabase()
@@ -546,6 +622,7 @@ async function replaceDatabaseWith(sourcePath) {
     removeSidecars(databasePath)
     renameSync(tempPath, databasePath)
 
+    rotateBackupsAfterRestore(sourcePath)
     return { restored: true, safetyBackup }
   } catch (error) {
     removeFileAndSidecars(tempPath)
@@ -562,6 +639,15 @@ async function replaceDatabaseWith(sourcePath) {
       }
     }
     throw error
+  }
+}
+
+// La BD ya se reemplazo: un fallo al rotar no puede convertir la restauracion en un error.
+function rotateBackupsAfterRestore(sourcePath) {
+  try {
+    rotateBackups(resolveBackupsDir(), sourcePath)
+  } catch (error) {
+    console.error('[backup] No se pudieron rotar los backups tras restaurar:', error)
   }
 }
 

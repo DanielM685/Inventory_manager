@@ -418,7 +418,8 @@ La primera vez que abres la versión 0.2.0 con datos de la versión anterior (0.
 - Su nombre empieza por `premigracion_v2_` y sigue con la fecha y la hora, por ejemplo `premigracion_v2_2026-12-24_153000.db`.
 - **No sale en la lista "Copias disponibles"** y la aplicación no la borra al rotar las copias. Sigue en la carpeta hasta que tú la borres.
 - Si la necesitas, restáurala con **"Restaurar desde archivo…"** (ver arriba).
-- Solo se crea si la base de datos es de una versión anterior. Si vuelves a abrir la aplicación, o si empiezas con una instalación nueva, no se crea otra copia previa.
+- Solo se crea si la base de datos es de una versión anterior. Si la actualización terminó bien, no se crea otra copia previa al volver a abrir la aplicación. Tampoco se crea si empiezas con una instalación nueva.
+- Si la actualización no terminó bien, se crea otra copia previa cada vez que abres la aplicación. **Si hay varias, elige la más reciente**: es la que tiene la fecha y la hora más nuevas en el nombre.
 
 **Si la aplicación no pudo crear esa copia**, no actualiza los datos: se cierra y muestra este aviso (debajo aparecen la ruta del archivo y el detalle del error):
 
