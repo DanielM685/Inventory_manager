@@ -74,12 +74,22 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
       setPackFeedback(null)
     }
     if (field === 'unit' && value !== 'mL') {
+      setPackCost('')
+      setPackUnits('')
       setPackFeedback(null)
     }
   }
 
-  function handleCalculateFromPack() {
-    const computed = unitCostFromPack(packCost, packUnits)
+  function applyPackCalculation(nextPackCost, nextPackUnits) {
+    const trimmedCost = String(nextPackCost).trim()
+    const trimmedUnits = String(nextPackUnits).trim()
+
+    if (!trimmedCost || !trimmedUnits) {
+      setPackFeedback(null)
+      return
+    }
+
+    const computed = unitCostFromPack(trimmedCost, trimmedUnits)
     if (computed === null) {
       setPackFeedback({
         type: 'error',
@@ -88,8 +98,8 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
       return
     }
 
-    const numericCost = Number(String(packCost).trim())
-    const numericUnits = Number(String(packUnits).trim())
+    const numericCost = Number(trimmedCost)
+    const numericUnits = Number(trimmedUnits)
     const exact = numericCost / numericUnits
 
     setForm((prev) => ({ ...prev, cost_price: computed }))
@@ -122,6 +132,16 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
       type: 'info',
       message: `Redondeado de ${formatExactPerMl(exact)} a ${formatMoney(computed)} por mL.`
     })
+  }
+
+  function handlePackCostChange(value) {
+    setPackCost(value)
+    applyPackCalculation(value, packUnits)
+  }
+
+  function handlePackUnitsChange(value) {
+    setPackUnits(value)
+    applyPackCalculation(packCost, value)
   }
 
   function handleSubmit(event) {
@@ -258,7 +278,7 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
           <p className={`mt-0.5 ${HINT}`}>
             Ayuda opcional para obtener el costo por mL. Solo se guarda el resultado.
           </p>
-          <div className="mt-3 grid grid-cols-1 items-end gap-x-4 gap-y-3 min-[640px]:grid-cols-[1fr_1fr_auto]">
+          <div className="mt-3 grid grid-cols-1 items-end gap-x-4 gap-y-3 min-[640px]:grid-cols-2">
             <label className={LABEL}>
               Costo del frasco
               <input
@@ -268,10 +288,7 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
                 inputMode="numeric"
                 placeholder="Ej. 35000"
                 value={packCost}
-                onChange={(e) => {
-                  setPackCost(e.target.value)
-                  setPackFeedback(null)
-                }}
+                onChange={(e) => handlePackCostChange(e.target.value)}
                 className={`${FIELD} text-right`}
                 disabled={submitting}
               />
@@ -285,22 +302,11 @@ function ProductForm({ initialProduct, submitting, onSubmit, onCancel }) {
                 inputMode="numeric"
                 placeholder="Ej. 30"
                 value={packUnits}
-                onChange={(e) => {
-                  setPackUnits(e.target.value)
-                  setPackFeedback(null)
-                }}
+                onChange={(e) => handlePackUnitsChange(e.target.value)}
                 className={`${FIELD} text-right`}
                 disabled={submitting}
               />
             </label>
-            <button
-              type="button"
-              onClick={handleCalculateFromPack}
-              disabled={submitting}
-              className={BUTTON_SECONDARY}
-            >
-              Calcular
-            </button>
           </div>
           {packFeedback && (
             <p
