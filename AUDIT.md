@@ -258,6 +258,8 @@ Los hallazgos de las secciones 1–4 se resolvieron en las Olas 0–6 (ver `ROAD
 
 Fecha: 2026-12-25. Bloque 18 de `ROADMAP.md`, sobre `v0.1.0..57c2fcb`. Los números de línea son los de `57c2fcb`.
 
+> **Estado tras la Ola 8 (2026-12-25):** V1, V2, V3, V4, V5 y V7 están corregidos (bloques 20, 21 y 22 de `ROADMAP.md`, que agrupan los propuestos aquí). V6 se aplaza a otra versión. El texto siguiente describe el código auditado, antes de esas correcciones.
+
 **Resultado: ningún hallazgo bloquea la entrega.** No hay hallazgos de gravedad Alta, hay 2 de gravedad Media y 5 de gravedad Baja. `npm test`: 241 de 241 pruebas pasan. `npx eslint .`: 0 problemas. `npm run build`: correcto.
 
 «Sonda» es un script propio, fuera del repositorio, que ejecuta el código real sobre BD sintéticas. «App» es la aplicación compilada (`npm run start`) con `seed:dev` y un perfil temporal.

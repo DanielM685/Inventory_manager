@@ -2,7 +2,7 @@
 
 Fuentes: `PROCEDIMIENTOS_SPEC.md` (la «spec»), `AGENTS.md`, `DESIGN.md` y verificación del repositorio en `main` (`e8a4d53`, tag `v0.1.0`, 2026-12-24).
 
-> **Estado: EN CURSO.** Olas 0 a 7 completas (2026-12-25; 241 pruebas). El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
+> **Estado: EN CURSO.** Olas 0 a 8 completas (2026-12-25; 252 pruebas). Falta el Cierre. El roadmap de v0.1.0 está cerrado y archivado en `ROADMAP_v0.1.0.md`.
 
 ## Estado real verificado (2026-12-24)
 
@@ -589,47 +589,47 @@ Añadido al cerrar la Ola 5. Los mensajes de éxito y de error salen al principi
 
 Salen de `AUDIT.md` §7.3 (hallazgos V1 a V7). Ninguno bloquea la entrega. Aquí se agrupan en tres bloques sin archivos en común: esta numeración sustituye a la que propone `AUDIT.md`. V6 queda en «Decisiones pendientes».
 
-### [ ] 20. Copias que no se pierden ni se acumulan (V1 y V4)
+### [x] 20. Copias que no se pierden ni se acumulan (V1 y V4)
 
 - **Worktree:** `inv-backup-safety` · rama `fix/backup-safety`
 - **Archivos:** `backend/backup/backupService.js`, `test/restore.test.mjs`, `test/migration-v3.test.mjs`, `MANUAL_USUARIO.md` (solo la sección de copias).
 - **Usa:** C4, C5 y C9, sin cambiar sus firmas.
 - **Agente:** Claude Code · Opus · medio.
 - **Tareas:**
-  - [ ] Al restaurar, no rotar hasta haber reemplazado la BD, y conservar siempre la copia elegida. Si la restauración falla, no se borra ninguna copia.
-  - [ ] La copia previa a la migración se escribe con un nombre temporal y se renombra solo después de verificarla. Se limpian los temporales de intentos anteriores; nunca una copia ya verificada.
-  - [ ] Manual: si la actualización falla, cada intento crea otra copia previa; si hay varias, elegir la más reciente.
+  - [x] Al restaurar, no rotar hasta haber reemplazado la BD, y conservar siempre la copia elegida. Si la restauración falla, no se borra ninguna copia.
+  - [x] La copia previa a la migración se escribe con un nombre temporal y se renombra solo después de verificarla. Se limpian los temporales de intentos anteriores; nunca una copia ya verificada.
+  - [x] Manual: si la actualización falla, cada intento crea otra copia previa; si hay varias, elegir la más reciente.
 - **Verificación:** con 30 copias, restaurar la más antigua la conserva, tanto si termina bien como si falla el reemplazo; la siguiente copia normal vuelve a dejar 30. Una copia previa interrumpida no deja ningún `premigracion_*.db`, y el arranque siguiente limpia el temporal.
 
-### [ ] 21. Fecha de hoy al cambiar el día (V2)
+### [x] 21. Fecha de hoy al cambiar el día (V2)
 
 - **Worktree:** `inv-today-date` · rama `fix/today-date`
 - **Archivos:** `src/hooks/useToday.js` (nuevo), `src/components/ProcedureForm.jsx`, `src/components/SaleForm.jsx`, `src/hooks/useDashboard.js`.
 - **Usa:** C7.
 - **Agente:** Claude Code · Sonnet · medio.
 - **Tareas:**
-  - [ ] Detectar el cambio de día con la app abierta, al recuperar el foco y con un temporizador.
-  - [ ] Si nadie tocó la fecha del formulario, pasa a hoy; si se eligió a mano, se respeta. El resto de lo escrito no cambia.
-  - [ ] El Dashboard se recarga al cambiar el día.
+  - [x] Detectar el cambio de día con la app abierta, al recuperar el foco y con un temporizador.
+  - [x] Si nadie tocó la fecha del formulario, pasa a hoy; si se eligió a mano, se respeta. El resto de lo escrito no cambia.
+  - [x] El Dashboard se recarga al cambiar el día.
 - **Verificación:** en la app, con el reloj de la ventana simulado: la fecha sin tocar pasa a hoy, la elegida se conserva y «Ingreso de hoy» se actualiza.
 
-### [ ] 22. Reportes completos y avisos de unidad (V3, V5 y V7)
+### [x] 22. Reportes completos y avisos de unidad (V3, V5 y V7)
 
 - **Worktree:** `inv-reports-units` · rama `fix/reports-units`
 - **Archivos:** `src/hooks/useReports.js`, `src/components/ReportRankings.jsx`, `src/components/ProductForm.jsx`, `backend/modules/sales/salesRepository.js`, `test/sales.test.mjs`.
 - **Usa:** C11 y C13. `getTopProducts` añade `product_unit`.
 - **Agente:** OpenCode.
 - **Tareas:**
-  - [ ] Las tres tablas de Reportes piden `limit: 100` e indican «Se muestran los primeros 100» al llegar a ese número.
-  - [ ] «Productos vendidos» muestra la unidad con `formatQuantity`.
-  - [ ] Al cambiar la unidad de un producto existente, avisar: «Si este producto está en un procedimiento frecuente, revisa allí la cantidad.» No sale al crear un producto. No se bloquea en el servicio (spec §7.1).
+  - [x] Las tres tablas de Reportes piden `limit: 100` e indican «Se muestran los primeros 100» al llegar a ese número.
+  - [x] «Productos vendidos» muestra la unidad con `formatQuantity`.
+  - [x] Al cambiar la unidad de un producto existente, avisar: «Si este producto está en un procedimiento frecuente, revisa allí la cantidad.» No sale al crear un producto. No se bloquea en el servicio (spec §7.1).
 - **Verificación:** con 12 procedimientos distintos salen las 12 filas y su suma coincide con el desglose; un producto vendido en mL muestra «30 mL»; el aviso aparece solo al cambiar la unidad.
 
 ---
 
 ## Cierre (carpeta principal)
 
-- [ ] Corregir los hallazgos de la Ola 7 que bloqueen la entrega (ninguno bloquea; los que se corrigen están en la Ola 8).
+- [x] Corregir los hallazgos de la Ola 7 que bloqueen la entrega (ninguno bloquea; los que se corrigen están en la Ola 8).
 - [ ] **Documentos compartidos:**
   - `AGENTS.md`: dominios `procedures` y `reports`, `src/pages/sales/`, componentes, hooks y utilidades nuevos, cifras de `seed:dev`, `PROCEDIMIENTOS_SPEC.md` y `ROADMAP_v0.1.0.md`.
   - `PRODUCT.md`: procedimientos dentro del alcance, reglas y terminología.
